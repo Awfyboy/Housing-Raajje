@@ -65,7 +65,7 @@
 @section('content')
 <div class="container-xxl px-3 px-lg-4 py-4 py-lg-5">
 
-    {{-- Back Button (Styled like Apply) --}}
+    {{-- Back Button --}}
     <div class="mb-4">
         <a href="{{ route('client.properties.index') }}" class="btn btn-hr px-4 py-2 rounded-pill fw-bold" style="font-size: 0.875rem;">
             ← Back to Search
@@ -175,12 +175,32 @@
                 <hr class="my-4">
 
                 <div class="d-grid gap-2">
-                    <button type="button" class="btn btn-hr py-3">
-                        Apply for this Property
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary py-3">
-                        Schedule a Viewing
-                    </button>
+                    {{-- Flash Messages --}}
+                    @if (session('success'))
+                        <div class="alert alert-success small py-2 mb-2">{{ session('success') }}</div>
+                    @endif
+                    @if (session('error'))
+                        <div class="alert alert-danger small py-2 mb-2">{{ session('error') }}</div>
+                    @endif
+
+                    @auth
+                        {{-- 1. Apply (Fully Working) --}}
+                        <form action="{{ route('client.applications.store', $property) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn btn-hr py-3 w-100">
+                                Apply for this Property
+                            </button>
+                        </form>
+
+                        {{-- 2. Schedule Viewing (Optional - Coming Soon) --}}
+                        <button type="button" class="btn btn-outline-secondary py-3" onclick="alert('The viewing scheduler is coming soon. You can still apply for the property now!')">
+                            Schedule a Viewing (Optional)
+                        </button>
+                    @else
+                        <a href="{{ route('login') }}" class="btn btn-hr py-3 w-100">
+                            Log in to Apply
+                        </a>
+                    @endauth
                 </div>
 
                 <p class="text-muted-custom small text-center mt-3 mb-0">

@@ -6,7 +6,6 @@
 
 @push('styles')
 <style>
-    /* ... YOUR EXACT STYLES REMAIN UNCHANGED ... */
     .hero {
         position: relative;
         overflow: hidden;
@@ -296,8 +295,8 @@
                                     <span class="status-pill">Active</span>
                                 </div>
                                 <p class="text-muted-custom small fw-bold mt-4 mb-1">Applications</p>
-                                <p class="display-6 fw-bold mb-0">0</p>
-                                <a class="text-link mt-4" href="{{ url('/client/applications') }}">View applications <span aria-hidden="true">→</span></a>
+                                <p class="display-6 fw-bold mb-0">{{ Auth::user()->clientProfile->applications()->count() }}</p>
+                                <span class="text-muted small mt-4 d-block">Total submitted</span>
                             </div>
                         </article>
                     </div>
@@ -317,7 +316,7 @@
                                 </div>
                                 <p class="text-muted-custom small fw-bold mt-4 mb-1">Upcoming viewing</p>
                                 <p class="h5 fw-bold mb-2">No viewings scheduled</p>
-                                <a class="text-link mt-4" href="{{ url('/client/schedule') }}">View schedule <span aria-hidden="true">→</span></a>
+                                <span class="text-muted small mt-4 d-block">Coming soon</span>
                             </div>
                         </article>
                     </div>
@@ -337,7 +336,7 @@
                                 <p class="small fw-bold mb-1 mt-3" style="color: #6d5548;">Current lease</p>
                                 <h3 class="h5 fw-bold mb-2">None</h3>
                                 <p class="small mb-0" style="color: #6d5548;">You do not have an active lease yet.</p>
-                                <a class="text-link mt-4" href="{{ url('/client/leases') }}">Manage lease <span aria-hidden="true">→</span></a>
+                                <span class="text-muted small mt-4 d-block">Coming soon</span>
                             </div>
                         </article>
                     </div>

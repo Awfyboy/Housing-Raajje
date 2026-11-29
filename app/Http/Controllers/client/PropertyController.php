@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Entity\Application;
+use App\Models\Entity\AuditLog;
 use App\Models\Entity\Property;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PropertyController extends Controller
 {
+    // Show list of available properties with search/filters
     public function index(Request $request)
     {
         // Only show 'available' properties to clients
@@ -55,6 +59,7 @@ class PropertyController extends Controller
         return view('client.properties.index', compact('properties'));
     }
 
+    // Show single property details
     public function show(Property $property)
     {
         // Ensure the client can only see available properties
@@ -66,5 +71,106 @@ class PropertyController extends Controller
         $property->load(['owner.user', 'branch']);
 
         return view('client.properties.show', compact('property'));
+    }
+
+    // Show the client's submitted applications
+    public function myApplications()
+    {
+        $client = Auth::user()->clientProfile;
+
+        if (!$client) {
+            abort(403, 'You do not have a Client profile.');
+        }
+
+        $applications = $client->applications()
+            ->with('property')
+            ->latest('submitted_at')
+            ->paginate(10);
+
+        return view('client.applications', compact('applications'));
+    }
+
+    // Store a new application for a property
+    public function apply(Request $request, Property $property)
+    {
+        $client = Auth::user()->clientProfile;
+
+        if (!$client) {
+            abort(403, 'You do not have a Client profile.');
+        }
+
+        if ($property->status !== Property::STATUS_AVAILABLE) {
+            return back()->with('error', 'This property is no longer available.');
+        }
+
+        // Prevent duplicate active applications
+        $existing = Application::where('client_id', $client->id)
+            ->where('property_id', $property->id)
+            ->whereIn('status', [Application::STATUS_PENDING, Application::STATUS_UNDER_REVIEW])
+            ->exists();
+
+        if ($existing) {
+            return back()->with('error', 'You already have an active application for this property.');
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $application = Application::create([
+                'client_id' => $client->id,
+                'property_id' => $property->id,
+                'status' => Application::STATUS_PENDING,
+                'submitted_at' => now(),
+                'message' => null, // No message needed at application stage
+            ]);
+
+            // Audit Log
+            AuditLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'SUBMIT_APPLICATION',
+                'entity_type' => 'Application',
+                'entity_id' => $application->id,
+                'description' => "Applied for property: {$property->title}.",
+                'ip_address' => request()->ip(),
+            ]);
+
+            DB::commit();
+
+            return back()->with('success', 'Your application has been submitted! Our staff will review it shortly.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Something went wrong: ' . $e->getMessage());
+        }
+    }
+
+    // Withdraw an existing application
+    public function withdraw(Application $application)
+    {
+        $client = Auth::user()->clientProfile;
+
+        if (!$client || $application->client_id !== $client->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if (!in_array($application->status, [Application::STATUS_PENDING, Application::STATUS_UNDER_REVIEW])) {
+            return back()->with('error', 'You can only withdraw pending applications.');
+        }
+
+        $application->update([
+            'status' => Application::STATUS_WITHDRAWN,
+        ]);
+
+        // Audit Log: Application Withdrawn
+        AuditLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'WITHDRAW_APPLICATION',
+            'entity_type' => 'Application',
+            'entity_id' => $application->id,
+            'description' => "Withdrew application for property: {$application->property->title}.",
+            'ip_address' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Application withdrawn successfully.');
     }
 }

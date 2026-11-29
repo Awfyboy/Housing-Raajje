@@ -102,7 +102,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Property market search
         Route::get('/properties', [ClientPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
-
+        // Applications
+        Route::get('/applications', [ClientPropertyController::class, 'myApplications'])->name('applications.index');
+        Route::post('/properties/{property}/apply', [ClientPropertyController::class, 'apply'])->name('applications.store');
+        Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
+        
         // Dummy pages - use this as reference/ improve from it 
         //Route::view('/schedule', 'client.schedule.index')->name('schedule');
         //Route::view('/messages', 'client.messages.index')->name('messages');
