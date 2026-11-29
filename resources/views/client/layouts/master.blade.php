@@ -291,13 +291,13 @@
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ route('client.schedule') }}">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ url('/client/schedule') }}">
                                     Schedule
                                 </a>
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'messages') active @endif" href="{{ route('client.messages') }}">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'messages') active @endif" href="{{ url('/client/messages') }}">
                                     Messages
                                 </a>
                             </li>

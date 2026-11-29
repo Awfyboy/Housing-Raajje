@@ -103,11 +103,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/properties', [ClientPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
 
-        // Dummy pages
-        Route::view('/schedule', 'client.schedule.index')->name('schedule');
-        Route::view('/messages', 'client.messages.index')->name('messages');
-        Route::view('/applications', 'client.applications.index')->name('applications');
-        Route::view('/leases', 'client.leases.index')->name('leases');
+        // Dummy pages - use this as reference/ improve from it 
+        //Route::view('/schedule', 'client.schedule.index')->name('schedule');
+        //Route::view('/messages', 'client.messages.index')->name('messages');
+        //Route::view('/applications', 'client.applications.index')->name('applications');
+        //Route::view('/leases', 'client.leases.index')->name('leases');
     }); 
 
     //Owner

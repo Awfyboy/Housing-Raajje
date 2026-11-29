@@ -235,7 +235,6 @@
                     <div class="col-md-6 col-xl-4">
                         <article class="card property-card">
                             <div class="property-image-wrap">
-                                {{-- Using a static image for now since you don't have an image column yet --}}
                                 <img class="property-image" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="{{ $property->title }} interior">
                                 
                                 <span class="availability-badge">Available now</span>
@@ -297,7 +296,7 @@
                                     <span class="status-pill">Active</span>
                                 </div>
                                 <p class="text-muted-custom small fw-bold mt-4 mb-1">Applications</p>
-                                <p class="display-6 fw-bold mb-0">2</p>
+                                <p class="display-6 fw-bold mb-0">0</p>
                                 <a class="text-link mt-4" href="{{ url('/client/applications') }}">View applications <span aria-hidden="true">→</span></a>
                             </div>
                         </article>
@@ -314,16 +313,10 @@
                                             <path d="M16 2v4M8 2v4M3 10h18"></path>
                                         </svg>
                                     </span>
-                                    <span class="status-pill success">Confirmed</span>
+                                    <span class="status-pill">None</span>
                                 </div>
                                 <p class="text-muted-custom small fw-bold mt-4 mb-1">Upcoming viewing</p>
-                                <p class="h5 fw-bold mb-2">Tomorrow, 4:00 PM</p>
-                                <p class="property-location mb-0">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"></path><circle cx="12" cy="10" r="2.5"></circle>
-                                    </svg>
-                                    Ocean View Residence, Apt 204
-                                </p>
+                                <p class="h5 fw-bold mb-2">No viewings scheduled</p>
                                 <a class="text-link mt-4" href="{{ url('/client/schedule') }}">View schedule <span aria-hidden="true">→</span></a>
                             </div>
                         </article>
@@ -339,24 +332,11 @@
                                             <path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path>
                                         </svg>
                                     </span>
-                                    <span class="status-pill success">Paid</span>
+                                    <span class="status-pill">No Active Lease</span>
                                 </div>
-
-                                <div class="row g-3 align-items-end mt-3">
-                                    <div class="col-sm">
-                                        <p class="small fw-bold mb-1" style="color: #6d5548;">Current lease</p>
-                                        <h3 class="h5 fw-bold mb-2">Ocean View Residence</h3>
-                                        <p class="small mb-0" style="color: #6d5548;">MVR 18,000 / month · Apt 204</p>
-                                    </div>
-                                    <div class="col-sm-auto">
-                                        <p class="small fw-semibold mb-1" style="color: #6d5548;">Next payment</p>
-                                        <p class="small fw-bold mb-0">Due March 8</p>
-                                    </div>
-                                </div>
-
-                                <div class="lease-progress mt-4" role="progressbar" aria-label="Lease progress" aria-valuenow="83" aria-valuemin="0" aria-valuemax="100">
-                                    <div class="lease-progress-bar"></div>
-                                </div>
+                                <p class="small fw-bold mb-1 mt-3" style="color: #6d5548;">Current lease</p>
+                                <h3 class="h5 fw-bold mb-2">None</h3>
+                                <p class="small mb-0" style="color: #6d5548;">You do not have an active lease yet.</p>
                                 <a class="text-link mt-4" href="{{ url('/client/leases') }}">Manage lease <span aria-hidden="true">→</span></a>
                             </div>
                         </article>
