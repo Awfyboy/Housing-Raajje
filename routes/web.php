@@ -22,7 +22,14 @@ Route::get('/', function () {
     if (Auth::check()) {
         return redirect()->route(Auth::user()->dashboardRoute());
     }
-    return view('client.home');
+    
+    // Fetch 3 random available properties for guests
+    $recommendedProperties = \App\Models\Entity\Property::where('status', \App\Models\Entity\Property::STATUS_AVAILABLE)
+        ->inRandomOrder()
+        ->take(3)
+        ->get();
+
+    return view('client.home', compact('recommendedProperties'));
 })->name('home');
 
 //Guest Routes
@@ -104,6 +111,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
         // Applications
         Route::get('/applications', [ClientPropertyController::class, 'myApplications'])->name('applications.index');
+        Route::get('/applications/{application}', [ClientPropertyController::class, 'showApplication'])->name('applications.show');
         Route::post('/properties/{property}/apply', [ClientPropertyController::class, 'apply'])->name('applications.store');
         Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
         

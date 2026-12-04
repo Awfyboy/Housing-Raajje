@@ -24,10 +24,15 @@
 
 @section('content')
 <div class="container-xxl px-3 px-lg-4 py-5">
+
+    {{-- Back Button --}}
     <div class="mb-4">
-        <a href="{{ route('client.dashboard') }}" class="text-link mb-3">
-            <span aria-hidden="true">←</span> Back to Home
+        <a href="{{ route('client.dashboard') }}" class="btn btn-hr px-4 py-2 rounded-pill fw-bold" style="font-size: 0.875rem;">
+            ← Back to Home
         </a>
+    </div>
+
+    <div class="mb-4">
         <h1 class="section-heading mb-0">My Applications</h1>
         <p class="text-muted-custom mt-2 mb-0">Track the status of the properties you've applied for.</p>
     </div>
@@ -73,7 +78,10 @@
                             Applied {{ $application->submitted_at->diffForHumans() }}
                         </div>
                         
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="{{ route('client.applications.show', $application) }}" class="btn btn-sm btn-hr">
+                                View Details 
+                            </a>
                             <a href="{{ route('client.properties.show', $application->property) }}" class="btn btn-sm btn-outline-secondary">
                                 View Property
                             </a>

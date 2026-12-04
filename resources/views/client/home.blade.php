@@ -292,11 +292,22 @@
                                             <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path>
                                         </svg>
                                     </span>
-                                    <span class="status-pill">Active</span>
+                                    
+                                    @php
+                                        $appCount = Auth::user()->clientProfile->applications()->count();
+                                    @endphp
+                                    
+                                    @if($appCount > 0)
+                                        <span class="status-pill success">Active</span>
+                                    @else
+                                        <span class="status-pill">None</span>
+                                    @endif
                                 </div>
-                                <p class="text-muted-custom small fw-bold mt-4 mb-1">Applications</p>
-                                <p class="display-6 fw-bold mb-0">{{ Auth::user()->clientProfile->applications()->count() }}</p>
-                                <span class="text-muted small mt-4 d-block">Total submitted</span>
+                                <p class="text-muted-custom small fw-bold mt-4 mb-1">Total applications</p>
+                                <p class="display-6 fw-bold mb-0">{{ $appCount }}</p>
+                                <a class="text-link mt-4" href="{{ route('client.applications.index') }}">
+                                    View applications <span aria-hidden="true">→</span>
+                                </a>
                             </div>
                         </article>
                     </div>
@@ -348,7 +359,6 @@
 
 @push('scripts')
 <script>
-    // Prototype interaction only. Connect saved properties to Laravel routes/controllers later.
     document.querySelectorAll('[data-save-button]').forEach((button) => {
         button.addEventListener('click', () => {
             const isSaved = button.getAttribute('aria-pressed') === 'true';

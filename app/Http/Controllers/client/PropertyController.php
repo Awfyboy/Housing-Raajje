@@ -87,7 +87,21 @@ class PropertyController extends Controller
             ->latest('submitted_at')
             ->paginate(10);
 
-        return view('client.applications', compact('applications'));
+        return view('client.applications.list', compact('applications')); // updated to application path in client
+    }
+
+    // Show details of a single application
+    public function showApplication(Application $application)
+    {
+        $client = Auth::user()->clientProfile;
+
+        if (!$client || $application->client_id !== $client->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $application->load(['property.branch', 'property.owner.user']);
+
+        return view('client.applications.show', compact('application'));
     }
 
     // Store a new application for a property
