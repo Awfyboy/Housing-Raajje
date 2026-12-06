@@ -70,7 +70,23 @@ class PropertyController extends Controller
         // Eager load relationships so the details page can display owner + branch without N+1 queries
         $property->load(['owner.user', 'branch']);
 
-        return view('client.properties.show', compact('property'));
+        // Check if the logged-in client already has an active application
+        $hasApplied = false;
+        if (auth()->check()) {
+            $client = auth()->user()->clientProfile;
+            if ($client) {
+                $hasApplied = Application::where('client_id', $client->id)
+                    ->where('property_id', $property->id)
+                    ->whereIn('status', [
+                        Application::STATUS_PENDING,
+                        Application::STATUS_UNDER_REVIEW,
+                        Application::STATUS_APPROVED,
+                    ])
+                    ->exists();
+            }
+        }
+
+        return view('client.properties.show', compact('property', 'hasApplied'));
     }
 
     // Show the client's submitted applications
@@ -117,14 +133,18 @@ class PropertyController extends Controller
             return back()->with('error', 'This property is no longer available.');
         }
 
-        // Prevent duplicate active applications
+        // Prevent duplicate active applications (including approved ones)
         $existing = Application::where('client_id', $client->id)
             ->where('property_id', $property->id)
-            ->whereIn('status', [Application::STATUS_PENDING, Application::STATUS_UNDER_REVIEW])
+            ->whereIn('status', [
+                Application::STATUS_PENDING,
+                Application::STATUS_UNDER_REVIEW,
+                Application::STATUS_APPROVED,
+            ])
             ->exists();
 
         if ($existing) {
-            return back()->with('error', 'You already have an active application for this property.');
+            return back()->with('error', 'You already have an active application for this property. Check your applications list to view it.');
         }
 
         try {
@@ -140,12 +160,17 @@ class PropertyController extends Controller
 
             // Audit Log
             AuditLog::create([
-                'actor_id' => auth()->id(),
-                'action' => 'SUBMIT_APPLICATION',
+                'actor_id'    => auth()->id(),
+                'action'      => 'SUBMIT_APPLICATION',
                 'entity_type' => 'Application',
-                'entity_id' => $application->id,
+                'entity_id'   => $application->id,
                 'description' => "Applied for property: {$property->title}.",
-                'ip_address' => request()->ip(),
+                'details'     => [
+                    'client_id'   => $client->id,
+                    'property_id' => $property->id,
+                ],
+                'ip_address'  => request()->ip(),
+                'user_agent'  => request()->userAgent(),
             ]);
 
             DB::commit();
@@ -177,12 +202,17 @@ class PropertyController extends Controller
 
         // Audit Log: Application Withdrawn
         AuditLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'WITHDRAW_APPLICATION',
+            'actor_id'    => auth()->id(),
+            'action'      => 'WITHDRAW_APPLICATION',
             'entity_type' => 'Application',
-            'entity_id' => $application->id,
+            'entity_id'   => $application->id,
             'description' => "Withdrew application for property: {$application->property->title}.",
-            'ip_address' => request()->ip(),
+            'details'     => [
+                'client_id'   => $client->id,
+                'property_id' => $application->property_id,
+            ],
+            'ip_address'  => request()->ip(),
+            'user_agent'  => request()->userAgent(),
         ]);
 
         return back()->with('success', 'Application withdrawn successfully.');

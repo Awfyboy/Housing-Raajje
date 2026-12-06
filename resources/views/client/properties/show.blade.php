@@ -145,7 +145,7 @@
                 <div class="info-row">
                     <div>
                         <div class="detail-label">Lease Duration</div>
-                        <div class="fw-bold">Flexible (6 - 36 months)</div>
+                        <div class="fw-bold">Flexible (6 - 36 months)</div> <!-- will change later-->
                     </div>
                 </div>
             </div>
@@ -184,15 +184,25 @@
                     @endif
 
                     @auth
-                        {{-- 1. Apply (Fully Working) --}}
-                        <form action="{{ route('client.applications.store', $property) }}" method="POST">
-                            @csrf
-                            <button type="submit" class="btn btn-hr py-3 w-100">
-                                Apply for this Property
-                            </button>
-                        </form>
+                        {{-- If they already applied, show "Already Applied" state --}}
+                        @if($hasApplied)
+                            <div class="alert alert-info small py-2 mb-2">
+                                You've already applied for this property.
+                            </div>
+                            <a href="{{ route('client.applications.index') }}" class="btn btn-outline-secondary py-3 w-100">
+                                View My Application →
+                            </a>
+                        @else
+                            {{-- 1. Apply (Fully Working) --}}
+                            <form action="{{ route('client.applications.store', $property) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="btn btn-hr py-3 w-100">
+                                    Apply for this Property
+                                </button>
+                            </form>
+                        @endif
 
-                        {{-- 2. Schedule Viewing (Optional - Coming Soon) --}}
+                        {{-- 2. Schedule Viewing (Coming Soon) --}}
                         <button type="button" class="btn btn-outline-secondary py-3" onclick="alert('The viewing scheduler is coming soon. You can still apply for the property now!')">
                             Schedule a Viewing (Optional)
                         </button>
