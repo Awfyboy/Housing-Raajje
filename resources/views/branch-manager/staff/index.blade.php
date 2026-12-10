@@ -9,6 +9,9 @@
         <h1 class="page-title">Staff Management</h1>
         <p class="page-description">Manage staff and receptionists assigned to your branch.</p>
     </div>
+    <a href="{{ route('branch-manager.staff.create') }}" class="btn btn-primary">
+        <span class="material-symbols-outlined">add</span> Add Staff
+    </a>
 </div>
 
 @if (session('status'))
@@ -89,9 +92,30 @@
                             @endif
                         </td>
                         <td style="padding: 0.6rem 0.75rem;">
-                            <a href="{{ route('branch-manager.staff.show', $member) }}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px;">
-                                View Profile
-                            </a>
+                            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                                <a href="{{ route('branch-manager.staff.show', $member) }}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px;">
+                                    View Profile
+                                </a>
+                                <a href="{{ route('branch-manager.staff.edit', $member) }}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px;">
+                                    Edit
+                                </a>
+
+                                @if ($member->status === 'active')
+                                    <form method="POST" action="{{ route('branch-manager.staff.suspend', $member) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px; color: #b45309;" onclick="return confirm('Suspend {{ $member->name }}?')">
+                                            Suspend
+                                        </button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('branch-manager.staff.reactivate', $member) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px; color: #33825a;">
+                                            Reactivate
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty

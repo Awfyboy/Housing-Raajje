@@ -125,6 +125,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         //Staff Management
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::get('/staff/create', [StaffController::class, 'create'])->name('staff.create');
+        Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])->name('staff.edit');
+        Route::put('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
+        Route::post('/staff/{staff}/suspend', [StaffController::class, 'suspend'])->name('staff.suspend');
+        Route::post('/staff/{staff}/reactivate', [StaffController::class, 'reactivate'])->name('staff.reactivate');
         Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');
         //Clients & Owners
         Route::view('/clients-owners', 'branch-manager.clients-owners.index')->name('clients-owners.index');
