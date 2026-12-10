@@ -132,8 +132,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/staff/{staff}/suspend', [StaffController::class, 'suspend'])->name('staff.suspend');
         Route::post('/staff/{staff}/reactivate', [StaffController::class, 'reactivate'])->name('staff.reactivate');
         Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');
+        
         //Clients & Owners
-        Route::view('/clients-owners', 'branch-manager.clients-owners.index')->name('clients-owners.index');
+        Route::get('/clients-owners', [\App\Http\Controllers\BranchManager\ClientOwnerController::class, 'index'])->name('clients-owners.index');
     });
 
     // Admin Dashboard
