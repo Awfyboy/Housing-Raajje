@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -110,6 +111,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/properties/{property}', [OwnerPropertyController::class, 'update'])->name('properties.update');
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
     });
+    
     //Staff
     Route::view('/staff/dashboard', 'staff.dashboard')->name('staff.dashboard');
 
@@ -118,7 +120,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     //Branch Manager
     Route::prefix('branch-manager')->name('branch-manager.')->group(function () {
-        Route::view('/dashboard', 'branch-manager.dashboard')->name('dashboard');
+        Route::get('/dashboard', [BranchManagerDashboardController::class, 'index'])->name('dashboard');
 
         //Staff Management
         Route::view('/staff', 'branch-manager.staff.index')->name('staff.index');
