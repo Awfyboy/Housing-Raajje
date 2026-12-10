@@ -754,7 +754,7 @@
                 </button>
 
                 <div>
-                    <div class="topbar-label">Central Console · Malé HQ</div>
+                    <div class="topbar-label">Central Console</div>
                     <div class="topbar-title">
                         Signed in as {{ auth()->user()?->name ?? 'Administrator' }}
                     </div>
