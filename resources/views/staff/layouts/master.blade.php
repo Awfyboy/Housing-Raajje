@@ -767,7 +767,7 @@
                 </button>
 
                 <div>
-                    <div class="topbar-label">Staff Console · Malé HQ</div>
+                    <div class="topbar-label">Staff Console · {{ str_replace(' Branch', ' HQ', auth()->user()?->branch?->name ?? 'Unassigned') }}</div>
                     <div class="topbar-title">
                         Signed in as {{ auth()->user()?->name ?? 'Staff Member' }}
                     </div>
