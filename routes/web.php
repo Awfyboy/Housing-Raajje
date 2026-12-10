@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
+use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -114,7 +116,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/staff/dashboard', 'staff.dashboard')->name('staff.dashboard');
 
     //Receptionist
-    Route::view('/receptionist/dashboard', 'receptionist.dashboard')->name('receptionist.dashboard');
+    Route::prefix('receptionist')->name('receptionist.')->group(function () {
+        Route::view('/dashboard', 'receptionist.dashboard')->name('dashboard');
+
+        //Client Management
+        Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');
+        Route::get('/clients/{client}', [ReceptionistClientController::class, 'show'])->name('clients.show');
+        Route::get('/clients/{client}/edit', [ReceptionistClientController::class, 'edit'])->name('clients.edit');
+        Route::put('/clients/{client}', [ReceptionistClientController::class, 'update'])->name('clients.update');
+
+        //Owner Management
+        Route::get('/property-owners', [ReceptionistOwnerController::class, 'index'])->name('owners.index');
+        Route::get('/property-owners/{owner}', [ReceptionistOwnerController::class, 'show'])->name('owners.show');
+        Route::get('/property-owners/{owner}/edit', [ReceptionistOwnerController::class, 'edit'])->name('owners.edit');
+        Route::put('/property-owners/{owner}', [ReceptionistOwnerController::class, 'update'])->name('owners.update');
+    });    
 
     //Branch Manager
     Route::prefix('branch-manager')->name('branch-manager.')->group(function () {
