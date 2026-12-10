@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
+use App\Http\Controllers\BranchManager\StaffController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -123,8 +124,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/dashboard', [BranchManagerDashboardController::class, 'index'])->name('dashboard');
 
         //Staff Management
-        Route::view('/staff', 'branch-manager.staff.index')->name('staff.index');
-
+        Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');
         //Clients & Owners
         Route::view('/clients-owners', 'branch-manager.clients-owners.index')->name('clients-owners.index');
     });
