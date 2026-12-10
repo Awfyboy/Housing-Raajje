@@ -149,7 +149,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
         Route::post('/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
-        
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');        
         //Requests (Must go ABOVE the wildcard /users/{user} routes)
         Route::get('/requests', [AdminUserController::class, 'requests'])->name('users.requests');
 

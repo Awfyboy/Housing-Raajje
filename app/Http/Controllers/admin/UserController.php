@@ -55,6 +55,22 @@ class UserController extends Controller
         return view('admin.users.index', compact('users', 'pendingRequestsCount', 'search', 'roleFilter', 'branchFilter', 'branches'));
     }
 
+    // Show a specific user's profile and employment history
+    public function show(User $user)
+    {
+        // Load all possible profile relationships
+        $user->load(['admin', 'branchManager', 'staffProfile', 'receptionist']);
+        
+        // Fetch the audit logs related to this user's role creation and changes
+        $roleHistory = AuditLog::where('entity_id', $user->id)
+            ->where('entity_type', 'User')
+            ->whereIn('action', ['CREATE_USER', 'CHANGE_ROLE'])
+            ->latest()
+            ->get();
+
+        return view('admin.users.show', compact('user', 'roleHistory'));
+    }
+
     public function requests()
     {
         $pendingRequests = User::where('admin_request_status', 'pending')
@@ -176,11 +192,8 @@ class UserController extends Controller
             'branch_id' => $data['branch_id'] ?? null,
         ]);
 
-        // If role changed, ensure the new profile exists (reuse old if they had this role before)
+        // If role changed, ensure the new profile exists 
         if ($roleChanged) {
-            $this->createRoleProfile($user);
-            
-            // Audit Log: Role Change
             AuditLog::create([
                 'actor_id'    => auth()->id(),
                 'action'      => 'CHANGE_ROLE',
@@ -190,6 +203,7 @@ class UserController extends Controller
                 'details'     => [
                     'old_role' => $oldRole,
                     'new_role' => $user->role->value,
+                    'branch_id' => $user->branch_id, 
                 ],
                 'ip_address'  => request()->ip(),
                 'user_agent'  => request()->userAgent(),
