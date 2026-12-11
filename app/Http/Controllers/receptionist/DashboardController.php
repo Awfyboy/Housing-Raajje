@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Receptionist;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Client;
 use App\Models\Entity\Owner;
-use App\Models\Entity\Viewing;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -18,16 +17,14 @@ class DashboardController extends Controller
             abort(403, 'You are not assigned to a branch.');
         }
 
-        // 1. Directory Contacts (Clients & Owners combined, or just all users in branch)
-        $totalClients = Client::whereHas('user', fn($q) => $q->where('branch_id', $branchId))->count();
-        $totalOwners = Owner::whereHas('user', fn($q) => $q->where('branch_id', $branchId))->count();
+        // 1. Directory Contacts 
+        $totalClients = Client::whereHas('applications.property', fn($q) => $q->where('branch_id', $branchId))->count();
+        $totalOwners = Owner::whereHas('properties', fn($q) => $q->where('branch_id', $branchId))->count();
         $directoryContacts = $totalClients + $totalOwners;
 
-        // 2. Viewings (Scheduled for this branch)
-        $totalViewings = Viewing::whereHas('property', fn($q) => $q->where('branch_id', $branchId))->count();
-        $completedViewings = Viewing::whereHas('property', fn($q) => $q->where('branch_id', $branchId))
-            ->where('status', 'completed')
-            ->count();
+        // 2. Viewings (wip)
+        $totalViewings = 0;
+        $completedViewings = 0;
 
         // 3. Appointments (wip)
         $appointments = 0;
