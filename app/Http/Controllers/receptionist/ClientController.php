@@ -33,4 +33,12 @@ class ClientController extends Controller
         
         return view('receptionist.clients.index', compact('clients'));
     }
+    // show a read only profile of a single client
+    public function show(Client $client)
+    {
+        // route model binding finds the client from the {client} id in the url
+        $client->load('user'); 
+
+        return view('receptionist.clients.show', compact('client'));
+    }
 }
