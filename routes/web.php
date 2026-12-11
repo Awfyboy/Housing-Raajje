@@ -111,10 +111,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
     });
     //Staff
-    Route::view('/staff/dashboard', 'staff.dashboard')->name('staff.dashboard');
+    Route::prefix('staff')->name('staff.')->group(function () {
+        Route::get('/dashboard', [\App\Http\Controllers\Staff\DashboardController::class, 'index'])->name('dashboard');
+
+    });
 
     //Receptionist
-    Route::view('/receptionist/dashboard', 'receptionist.dashboard')->name('receptionist.dashboard');
+    Route::prefix('receptionist')->name('receptionist.')->group(function () {
+        Route::get('/dashboard', [\App\Http\Controllers\Receptionist\DashboardController::class, 'index'])->name('dashboard');
+        
+    });
 
     //Branch Manager
     Route::prefix('branch-manager')->name('branch-manager.')->group(function () {
