@@ -689,14 +689,14 @@
                     Clients & Owners
                 </a>
 
-                <a href="{{ url('/branch-manager/properties') }}"
-                   class="nav-link @if(request()->is('branch-manager/properties*')) active @endif">
+                <a href="{{ route('branch-manager.properties.index') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.properties.*')) active @endif">
                     <span class="material-symbols-outlined">apartment</span>
                     Properties
                 </a>
 
-                <a href="{{ url('/branch-manager/property-registrations') }}"
-                   class="nav-link @if(request()->is('branch-manager/property-registrations*')) active @endif">
+                <a href="{{ route('branch-manager.properties.registrations') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.properties.registrations*')) active @endif">
                     <span class="material-symbols-outlined">description</span>
                     Property Registrations
                 </a>
@@ -705,38 +705,38 @@
             <div class="nav-group">
                 <span class="nav-heading">Operations Oversight</span>
 
-                <a href="{{ url('/branch-manager/applications') }}"
-                   class="nav-link @if(request()->is('branch-manager/applications*')) active @endif">
+                <a href="{{ route('branch-manager.operations.applications') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.operations.applications*')) active @endif">
                     <span class="material-symbols-outlined">assignment</span>
                     Applications
                 </a>
 
-                <a href="{{ url('/branch-manager/viewings') }}"
-                   class="nav-link @if(request()->is('branch-manager/viewings*')) active @endif">
+                <a href="{{ route('branch-manager.operations.viewings') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.operations.viewings*')) active @endif">
                     <span class="material-symbols-outlined">visibility</span>
                     Viewings
                 </a>
 
-                <a href="{{ url('/branch-manager/leases') }}"
-                   class="nav-link @if(request()->is('branch-manager/leases*')) active @endif">
+                <a href="{{ route('branch-manager.operations.leases') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.operations.leases*')) active @endif">
                     <span class="material-symbols-outlined">history_edu</span>
                     Leases
                 </a>
 
-                <a href="{{ url('/branch-manager/payments-finance') }}"
-                   class="nav-link @if(request()->is('branch-manager/payments-finance*')) active @endif">
+                <a href="{{ route('branch-manager.operations.payments') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.operations.payments*')) active @endif">
                     <span class="material-symbols-outlined">payments</span>
                     Payments & Finance
                 </a>
 
-                <a href="{{ url('/branch-manager/maintenance') }}"
-                   class="nav-link @if(request()->is('branch-manager/maintenance*')) active @endif">
+                <a href="{{ route('branch-manager.operations.maintenance') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.operations.maintenance*')) active @endif">
                     <span class="material-symbols-outlined">handyman</span>
                     Maintenance
                 </a>
 
-                <a href="{{ url('/branch-manager/reports') }}"
-                   class="nav-link @if(request()->is('branch-manager/reports*')) active @endif">
+                <a href="{{ route('branch-manager.operations.reports') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.operations.reports*')) active @endif">
                     <span class="material-symbols-outlined">assessment</span>
                     Reports
                 </a>
@@ -745,8 +745,8 @@
             <div class="nav-group">
                 <span class="nav-heading">Support</span>
 
-                <a href="{{ url('/branch-manager/support') }}"
-                   class="nav-link @if(request()->is('branch-manager/support*')) active @endif">
+                <a href="{{ route('branch-manager.support') }}"
+                   class="nav-link @if(request()->routeIs('branch-manager.support*')) active @endif">
                     <span class="material-symbols-outlined">support</span>
                     Support & Escalations
                 </a>
@@ -770,7 +770,9 @@
                 </button>
 
                 <div>
-                    <div class="topbar-label">Branch Console · Malé HQ</div>
+                    <div class="topbar-label">
+                        Branch Console · {{ str_replace(' Branch', ' HQ', auth()->user()?->branch?->name ?? 'Unassigned') }}
+                    </div>
                     <div class="topbar-title">
                         Signed in as {{ auth()->user()?->name ?? 'Branch Manager' }}
                     </div>

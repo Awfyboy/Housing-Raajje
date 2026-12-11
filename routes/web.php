@@ -11,6 +11,9 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
+use App\Http\Controllers\BranchManager\StaffController;
+use App\Http\Controllers\BranchManager\PropertyController as BranchManagerPropertyController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -110,6 +113,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/properties/{property}', [OwnerPropertyController::class, 'update'])->name('properties.update');
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
     });
+    
     //Staff
     Route::view('/staff/dashboard', 'staff.dashboard')->name('staff.dashboard');
 
@@ -118,13 +122,35 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     //Branch Manager
     Route::prefix('branch-manager')->name('branch-manager.')->group(function () {
-        Route::view('/dashboard', 'branch-manager.dashboard')->name('dashboard');
+        Route::get('/dashboard', [BranchManagerDashboardController::class, 'index'])->name('dashboard');
 
         //Staff Management
-        Route::view('/staff', 'branch-manager.staff.index')->name('staff.index');
+        Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');
+        Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])->name('staff.edit');
+        Route::put('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
+        Route::post('/staff/{staff}/suspend', [StaffController::class, 'suspend'])->name('staff.suspend');
+        Route::post('/staff/{staff}/reactivate', [StaffController::class, 'reactivate'])->name('staff.reactivate');
 
         //Clients & Owners
-        Route::view('/clients-owners', 'branch-manager.clients-owners.index')->name('clients-owners.index');
+        Route::get('/clients-owners', [\App\Http\Controllers\BranchManager\ClientOwnerController::class, 'index'])->name('clients-owners.index');
+
+        //Properties
+        Route::get('/properties', [BranchManagerPropertyController::class, 'view'])->name('properties.index');
+        Route::get('/properties/{property}', [BranchManagerPropertyController::class, 'show'])->name('properties.show');
+        Route::get('/property-registrations', [BranchManagerPropertyController::class, 'registrations'])->name('properties.registrations');
+        Route::get('/property-registrations/{registration}', [BranchManagerPropertyController::class, 'showRegistration'])->name('properties.registrations.show');
+
+        //Operations Oversight
+        Route::get('/applications', [\App\Http\Controllers\BranchManager\OperationsController::class, 'applications'])->name('operations.applications');
+        Route::get('/viewings', [\App\Http\Controllers\BranchManager\OperationsController::class, 'viewings'])->name('operations.viewings');
+        Route::get('/leases', [\App\Http\Controllers\BranchManager\OperationsController::class, 'leases'])->name('operations.leases');
+        Route::get('/payments', [\App\Http\Controllers\BranchManager\OperationsController::class, 'payments'])->name('operations.payments');
+        Route::get('/maintenance', [\App\Http\Controllers\BranchManager\OperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/reports', [\App\Http\Controllers\BranchManager\OperationsController::class, 'reports'])->name('operations.reports');
+
+        //Support
+        Route::view('/support', 'branch-manager.operations.support')->name('support');
     });
 
     // Admin Dashboard
@@ -140,7 +166,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
         Route::post('/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
-        
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');        
         //Requests (Must go ABOVE the wildcard /users/{user} routes)
         Route::get('/requests', [AdminUserController::class, 'requests'])->name('users.requests');
 
