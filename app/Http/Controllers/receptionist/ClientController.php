@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Receptionist;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class ClientController extends Controller
 {
@@ -41,4 +44,65 @@ class ClientController extends Controller
 
         return view('receptionist.clients.show', compact('client'));
     }
+    // show the form for updating client contact details
+    public function edit(Client $client)
+    {
+        // load the linked user, so the form shows the current email and phone
+        $client->load('user');
+
+        return view('receptionist.clients.edit', compact('client'));
+    }
+    // save the updated client contact details
+     public function update(Request $request, Client $client)
+     {
+        $user = $client->user;
+
+        // validate form
+        $data = $request->validate([
+            // email must be unique, ignoring this client's own user row
+            'email'              => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            // password is optional, if filled in, it must be confirmed and at least 8 characters
+            'password'           => ['nullable', 'confirmed', Password::min(8)],
+            'phone'              => ['nullable', 'string', 'max:20'],
+            'gender'             => ['nullable', 'in:male,female,other'],
+            'date_of_birth'      => ['nullable', 'date', 'before:today'],
+            'maximum_rent'       => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'preferred_location' => ['nullable', 'string', 'max:255'],
+            'preferred_rooms'    => ['nullable', 'integer', 'min:1', 'max:255'],
+            'preferred_lease'    => ['nullable', 'integer', 'min:1', 'max:65535'],
+        ]);
+        // set the new rules on the models (nothing saved to db yet)
+        $user->email = $data['email'];
+        $user->phone = $data['phone'] ?? null;
+
+        // only change password if new one was typed in
+        if (!empty($data['password'])) {
+            $user->password = $data['password'];
+        }
+
+        $client->fill([
+            'phone'              => $data['phone'] ?? null,
+            'gender'             => $data['gender'] ?? null,
+            'date_of_birth'      => $data['date_of_birth'] ?? null,
+            'maximum_rent'       => $data['maximum_rent'] ?? null,
+            'preferred_location' => $data['preferred_location'] ?? null,
+            'preferred_rooms'    => $data['preferred_rooms'] ?? null,
+            'preferred_lease'    => $data['preferred_lease'] ?? null,
+        ]);
+
+        // nothing actually changed so skip saving
+        if (! $user->isDirty() && ! $client->isDirty()) {
+            return redirect()->route('receptionist.clients.show', $client)
+                ->with('status', 'No changes were made.');
+        }
+
+        // save both together so we never end up with only one of them updated
+        DB::transaction(function () use ($user, $client) {
+            $user->save();
+            $client->save();
+        });
+
+        return redirect()->route('receptionist.clients.show', $client)
+            ->with('status', "{$client->full_name}'s details have been updated.");
+     }
 }
