@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Receptionist;
 
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Client;
+use App\Models\Entity\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -90,16 +91,32 @@ class ClientController extends Controller
             'preferred_lease'    => $data['preferred_lease'] ?? null,
         ]);
 
-        // nothing actually changed so skip saving
+        // nothing actually changed so skip saving (and skip audit log)
         if (! $user->isDirty() && ! $client->isDirty()) {
             return redirect()->route('receptionist.clients.show', $client)
                 ->with('status', 'No changes were made.');
         }
 
+        // work out which fields changed, only field names are kept 
+        $changedFields = collect(array_merge(array_keys($user->getDirty()), array_keys($client->getDirty())))
+            ->unique()
+            ->map(fn ($field) => str_replace('_', ' ', $field))
+            ->implode(', ');
+
         // save both together so we never end up with only one of them updated
-        DB::transaction(function () use ($user, $client) {
+        DB::transaction(function () use ($user, $client, $changedFields) {
             $user->save();
             $client->save();
+
+            //audit log: client contact updated
+            AuditLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'UPDATE_CLIENT_CONTACT',
+                'entity_type' => 'Client',
+                'entity_id' => $client->id,
+                'description' => "Updated contact details for client {$client->full_name} (changed: {$changedFields}).",
+                'ip_address' => request()->ip(),
+            ]);
         });
 
         return redirect()->route('receptionist.clients.show', $client)
