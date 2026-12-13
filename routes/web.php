@@ -102,7 +102,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
         
         // Property Management
-        Route::get('/properties', [OwnerPropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties', [\App\Http\Controllers\Staff\PropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [\App\Http\Controllers\Staff\PropertyController::class, 'show'])->name('properties.show');
         Route::get('/properties/create', [OwnerPropertyController::class, 'create'])->name('properties.create');
         Route::post('/properties', [OwnerPropertyController::class, 'store'])->name('properties.store');
         Route::get('/properties/{property}', [OwnerPropertyController::class, 'show'])->name('properties.show');
@@ -114,6 +115,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('staff')->name('staff.')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Staff\DashboardController::class, 'index'])->name('dashboard');
 
+        // Property Management
+        Route::get('/properties', [\App\Http\Controllers\Staff\PropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [\App\Http\Controllers\Staff\PropertyController::class, 'show'])->name('properties.show');
+        
+        // Registrations
+        Route::get('/property-registrations', [\App\Http\Controllers\Staff\PropertyController::class, 'registrations'])->name('properties.registrations');
+        Route::post('/properties/{property}/approve', [\App\Http\Controllers\Staff\PropertyController::class, 'approve'])->name('properties.approve');
+        Route::post('/properties/{property}/reject', [\App\Http\Controllers\Staff\PropertyController::class, 'reject'])->name('properties.reject');
     });
 
     //Receptionist
