@@ -35,7 +35,11 @@
     <div class="page-heading">
         <span class="eyebrow">Contact Directory</span>
         <h1 class="page-title">Properties</h1>
-        <p class="page-description">Search properties and view their details. This page is read-only.</p>
+        <p class="page-description">@if (auth()->user()->branch)
+                                        Search properties in {{ auth()->user()->branch->name }} and view their details.
+                                    @else
+                                        You are not assigned to a branch yet, no properties to view.
+                                    @endif</p>
     </div>
 
     <form method="GET" action="{{ route('receptionist.properties.index') }}" class="filter-bar">
