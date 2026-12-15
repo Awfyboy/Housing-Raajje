@@ -32,4 +32,13 @@ class PropertyController extends Controller
 
         return view('receptionist.properties.index', compact('properties'));
     }
+
+    // show details of a single property (read only)
+    public function show(Property $property)
+    {
+        abort_if($property->status === Property::STATUS_PENDING, 404);
+        $property->load(['owner.user', 'branch']);
+
+        return view('receptionist.properties.show', compact('property'));
+    }
 }
