@@ -14,6 +14,7 @@ use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Receptionist\PropertyController as ReceptionistPropertyController;
 
 //Home
 Route::get('/', function () {
@@ -125,6 +126,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         //Clients & Owners
         Route::view('/clients-owners', 'branch-manager.clients-owners.index')->name('clients-owners.index');
+    });
+
+    // Receptionist Property Search (read only, restricted to the receptionist's own branch)
+    Route::prefix('receptionist')->name('receptionist.')->group(function () {
+        Route::get('/properties', [ReceptionistPropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [ReceptionistPropertyController::class, 'show'])->name('properties.show');
     });
 
     // Admin Dashboard
