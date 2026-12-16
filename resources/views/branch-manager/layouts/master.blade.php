@@ -690,13 +690,13 @@
                 </a>
 
                 <a href="{{ route('branch-manager.properties.index') }}"
-                   class="nav-link @if(request()->routeIs('branch-manager.properties.*')) active @endif">
+                class="nav-link @if(request()->routeIs('branch-manager.properties.*') && !request()->routeIs('branch-manager.properties.registrations*')) active @endif">
                     <span class="material-symbols-outlined">apartment</span>
                     Properties
                 </a>
 
                 <a href="{{ route('branch-manager.properties.registrations') }}"
-                   class="nav-link @if(request()->routeIs('branch-manager.properties.registrations*')) active @endif">
+                class="nav-link @if(request()->routeIs('branch-manager.properties.registrations*')) active @endif">
                     <span class="material-symbols-outlined">description</span>
                     Property Registrations
                 </a>
