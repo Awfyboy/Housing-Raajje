@@ -8,7 +8,7 @@
     .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:20px; }
     .stat-card  { padding:16px 18px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow); }
     .stat-label { color:var(--text-muted); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; font-family: 'Manrope', sans-serif; }
-    .stat-value { margin-top:4px; color:var(--text-primary); font-family:'DM Serif Display',serif; font-size:26px; line-height:1.1; }
+    .stat-value { margin-top:4px; color:var(--text-primary); font-family: 'Manrope', sans-serif; font-size:26px; line-height:1.1; }
 
     /* ---------- Filter bar (search + dropdowns) ---------- */
     .filter-bar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; padding:14px 16px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow); }
