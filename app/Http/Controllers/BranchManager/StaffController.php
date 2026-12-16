@@ -163,6 +163,13 @@ class StaffController extends Controller
         ]);
 
         if ($roleChanged) {
+            // Remove the old profile record from the previous role's table
+            if ($oldRole === 'Staff') {
+                Staff::where('user_id', $staff->id)->delete();
+            } elseif ($oldRole === 'Receptionist') {
+                Receptionist::where('user_id', $staff->id)->delete();
+            }
+
             if ($newRole === UserRoles::STAFF) {
                 if (!Staff::where('user_id', $staff->id)->exists()) {
                     Staff::create([

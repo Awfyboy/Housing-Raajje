@@ -192,8 +192,14 @@ class UserController extends Controller
             'branch_id' => $data['branch_id'] ?? null,
         ]);
 
-        // If role changed, ensure the new profile exists 
+        // If role changed, remove old profile and ensure the new profile exists 
         if ($roleChanged) {
+            // Remove the old profile record from the previous role's table
+            $this->removeRoleProfile($user, $oldRole);
+
+            // Ensure the new profile exists
+            $this->createRoleProfile($user);
+
             AuditLog::create([
                 'actor_id'    => auth()->id(),
                 'action'      => 'CHANGE_ROLE',
@@ -480,5 +486,22 @@ class UserController extends Controller
         }
 
         return $prefix . str_pad($counter, 3, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Helper: Remove the profile record for the user's previous role.
+     * Called when a user changes roles to avoid orphaned records.
+     */
+    private function removeRoleProfile(User $user, string $oldRole): void
+    {
+        match ($oldRole) {
+            UserRoles::STAFF => Staff::where('user_id', $user->id)->delete(),
+            UserRoles::RECEPTIONIST => Receptionist::where('user_id', $user->id)->delete(),
+            UserRoles::BRANCH_MANAGER => BranchManager::where('user_id', $user->id)->delete(),
+            UserRoles::ADMIN => Admin::where('user_id', $user->id)->delete(),
+            UserRoles::CLIENT => Client::where('user_id', $user->id)->delete(),
+            UserRoles::PROPERTY_OWNER => Owner::where('user_id', $user->id)->delete(),
+            default => null,
+        };
     }
 }
