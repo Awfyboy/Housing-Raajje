@@ -745,7 +745,9 @@
                 </button>
 
                 <div>
-                    <div class="topbar-label">Reception Console · Malé HQ</div>
+                    <div class="topbar-label">
+                        Reception Console · {{ str_replace(' Branch', ' HQ', auth()->user()?->branch?->name ?? 'Unassigned') }}
+                    </div>
                     <div class="topbar-title">
                         Signed in as {{ auth()->user()?->name ?? 'Receptionist Member' }}
                     </div>
