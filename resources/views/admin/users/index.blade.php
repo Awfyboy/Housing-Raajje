@@ -141,7 +141,22 @@
                         {{-- BRANCH COLUMN --}}
                         <td style="padding: 0.6rem 0.75rem;">
                             @if ($user->branch)
-                                <span style="font-size: 10px; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; background: #e7f1ff; color: #0a58ca;">
+                                @php
+                                    // Check if they are currently a staff role
+                                    $isCurrentStaff = in_array($user->role, [
+                                        \App\Enums\UserRoles::ADMIN,
+                                        \App\Enums\UserRoles::BRANCH_MANAGER,
+                                        \App\Enums\UserRoles::STAFF,
+                                        \App\Enums\UserRoles::RECEPTIONIST
+                                    ]);
+                                    
+                                    // Blue for current staff, Gray for former staff (Clients/Owners)
+                                    $pillStyle = $isCurrentStaff 
+                                        ? 'background: #e7f1ff; color: #0a58ca;' 
+                                        : 'background: #f1f4f8; color: #71829e; border: 1px solid #dfe6ef;';
+                                @endphp
+                                
+                                <span style="font-size: 10px; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; {{ $pillStyle }}">
                                     {{ $user->branch->name }}
                                 </span>
                             @else
@@ -171,12 +186,17 @@
                         {{-- Actions Column --}}
                         <td style="padding: 0.6rem 0.75rem;">
                             <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                                <a href="{{ route('admin.users.show', $user) }}" 
+                                   class="btn btn-secondary" 
+                                   style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px;">
+                                    View
+                                </a>
                                 <a href="{{ route('admin.users.edit', $user) }}" 
                                    class="btn btn-secondary" 
                                    style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px;">
                                     Edit
                                 </a>
-
+                                
                                 @if ($user->status === 'active')
                                     <form method="POST" action="{{ route('admin.users.suspend', $user) }}">
                                         @csrf
