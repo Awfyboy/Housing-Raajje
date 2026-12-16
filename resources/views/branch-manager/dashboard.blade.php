@@ -23,15 +23,15 @@
                 </span>
             </div>
 
-            <div class="metric-value">8</div>
+            <div class="metric-value">{{ $totalStaff }}</div>
 
             <div class="metric-trend">
-                <span class="status status-success">2 new this month</span>
+                <span class="status status-success">Active</span>
             </div>
 
             <div class="metric-footer">
                 <span>Active team members</span>
-                <strong>100%</strong>
+                <strong>{{ $totalStaff }}</strong>
             </div>
         </article>
 
@@ -43,18 +43,18 @@
                 </span>
             </div>
 
-            <div class="metric-value">56</div>
+            <div class="metric-value">{{ $totalApplications }}</div>
 
             <div class="metric-trend">
                 <span class="status status-success">
                     <span class="status-dot"></span>
-                    12 pending review
+                    {{ $pendingApplications }} pending review
                 </span>
             </div>
 
             <div class="metric-footer">
                 <span>Approved this week</span>
-                <strong>9</strong>
+                <strong>{{ $approvedThisWeek }}</strong>
             </div>
         </article>
 
@@ -66,15 +66,15 @@
                 </span>
             </div>
 
-            <div class="metric-value">142</div>
+            <div class="metric-value">{{ $activeLeases }}</div>
 
             <div class="metric-trend">
-                <span class="status status-success">+4 this month</span>
+                <span class="status status-success">+{{ $newLeasesThisMonth }} this month</span>
             </div>
 
             <div class="metric-footer">
                 <span>Expiring soon</span>
-                <strong>6</strong>
+                <strong>{{ $expiringSoon }}</strong>
             </div>
         </article>
 
@@ -86,7 +86,7 @@
                 </span>
             </div>
 
-            <div class="metric-value">MVR 2.4M</div>
+            <div class="metric-value">MVR {{ number_format($collectedThisMonth, 0) }}</div>
 
             <div class="metric-trend">
                 <span class="status status-success">
@@ -97,7 +97,7 @@
 
             <div class="metric-footer">
                 <span>Outstanding</span>
-                <strong>MVR 180K</strong>
+                <strong>MVR {{ number_format($outstanding, 0) }}</strong>
             </div>
         </article>
     </section>
