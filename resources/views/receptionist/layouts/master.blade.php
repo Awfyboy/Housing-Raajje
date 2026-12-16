@@ -726,31 +726,8 @@
                     <span class="material-symbols-outlined">support</span>
                     Support Requests
                 </a>
-
-                <a href="{{ url('/receptionist/messages') }}"
-                   class="nav-link @if(request()->is('receptionist/messages*')) active @endif">
-                    <span class="material-symbols-outlined">message</span>
-                    Messages
-                </a>
-
-                <a href="{{ url('/receptionist/notifications') }}"
-                   class="nav-link @if(request()->is('receptionist/notifications*')) active @endif">
-                    <span class="material-symbols-outlined">notifications</span>
-                    Notifications
-                </a>
             </div>
         </nav>
-
-        <div class="sidebar-bottom">
-            <form method="POST" action="{{ url('/logout') }}">
-                @csrf
-                <button type="submit" class="nav-link logout"
-                        style="width: 100%; border: 0; background: transparent; text-align: left;">
-                    <span class="material-symbols-outlined">logout</span>
-                    Logout
-                </button>
-            </form>
-        </div>
     </aside>
 
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -768,7 +745,9 @@
                 </button>
 
                 <div>
-                    <div class="topbar-label">Reception Console · Malé HQ</div>
+                    <div class="topbar-label">
+                        Reception Console · {{ str_replace(' Branch', ' HQ', auth()->user()?->branch?->name ?? 'Unassigned') }}
+                    </div>
                     <div class="topbar-title">
                         Signed in as {{ auth()->user()?->name ?? 'Receptionist Member' }}
                     </div>
@@ -795,14 +774,9 @@
                     </summary>
 
                     <div class="profile-dropdown" role="menu">
-                        <a href="{{ url('/receptionist/profile') }}" class="dropdown-item" role="menuitem">
+                        <a href="{{ route('profile.edit') }}" class="dropdown-item" role="menuitem">
                             <span class="material-symbols-outlined">person</span>
                             My profile
-                        </a>
-
-                        <a href="{{ url('/receptionist/settings') }}" class="dropdown-item" role="menuitem">
-                            <span class="material-symbols-outlined">settings</span>
-                            Settings
                         </a>
 
                         <div class="dropdown-divider"></div>

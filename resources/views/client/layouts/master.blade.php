@@ -33,6 +33,12 @@
             color: var(--hr-text);
             font-family: "Manrope", sans-serif;
             -webkit-font-smoothing: antialiased;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex: 1;
         }
 
         h1, h2, h3, .font-display {
@@ -260,8 +266,7 @@
                                 <span class="small fw-bold">{{ Auth::user()->name ?? 'Aishath' }}</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow">
-                                <li><a class="dropdown-item" href="{{ url('/client/profile') }}">My profile</a></li>
-                                <li><a class="dropdown-item" href="{{ url('/client/settings') }}">Preferences &amp; security</a></li>
+                                <li><a class="dropdown-item" href="{{ route('profile.edit') }}">My profile</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <form method="POST" action="{{ route('logout') }}">
@@ -280,13 +285,13 @@
                     <div class="collapse navbar-collapse order-lg-2 me-lg-4" id="clientNavbar">
                         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-4">
                             <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'home') active @endif" href="{{ url('/') }}">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'home') active @endif" href="{{ route('client.dashboard') }}">
                                     Home
                                 </a>
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'properties') active @endif" href="{{ route('client.properties') }}">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'properties') active @endif" href="{{ route('client.properties.index') }}">
                                     Properties
                                 </a>
                             </li>
@@ -304,7 +309,7 @@
                             </li>
 
                             <li class="nav-item d-sm-none">
-                                <a class="nav-link" href="{{ url('/client/profile') }}">My profile</a>
+                                <a class="nav-link" href="{{ route('profile.edit') }}">My profile</a>
                             </li>
 
                             <li class="nav-item d-sm-none">

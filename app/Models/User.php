@@ -35,6 +35,13 @@ use Illuminate\Notifications\Notifiable;
     'branch_id',
     'mfa_enabled',
     'status',
+    'avatar_path',
+    'pending_email',
+    'pending_email_token',
+    'admin_request_type',
+    'admin_request_note',
+    'admin_request_status',
+    'email_verified_at',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail   
