@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
+use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
 use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
 use App\Http\Controllers\BranchManager\StaffController;
 use App\Http\Controllers\BranchManager\PropertyController as BranchManagerPropertyController;
@@ -156,9 +158,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     //Receptionist
     Route::prefix('receptionist')->name('receptionist.')->group(function () {
-        Route::get('/dashboard', [\App\Http\Controllers\Receptionist\DashboardController::class, 'index'])->name('dashboard');
-        
-    });
+        Route::view('/dashboard', 'receptionist.dashboard')->name('dashboard');
+
+        //Client Management
+        Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');
+        Route::get('/clients/{client}', [ReceptionistClientController::class, 'show'])->name('clients.show');
+        Route::get('/clients/{client}/edit', [ReceptionistClientController::class, 'edit'])->name('clients.edit');
+        Route::put('/clients/{client}', [ReceptionistClientController::class, 'update'])->name('clients.update');
+
+        //Owner Management
+        Route::get('/property-owners', [ReceptionistOwnerController::class, 'index'])->name('owners.index');
+        Route::get('/property-owners/{owner}', [ReceptionistOwnerController::class, 'show'])->name('owners.show');
+        Route::get('/property-owners/{owner}/edit', [ReceptionistOwnerController::class, 'edit'])->name('owners.edit');
+        Route::put('/property-owners/{owner}', [ReceptionistOwnerController::class, 'update'])->name('owners.update');
+    });    
 
     //Branch Manager
     Route::prefix('branch-manager')->name('branch-manager.')->group(function () {
