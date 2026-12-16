@@ -17,20 +17,14 @@ class ClientOwnerController extends Controller
             abort(403, 'You are not assigned to a branch.');
         }
 
-        // Clients who have applied for properties in this branch
+        // All clients in the system
         $clients = User::where('role', UserRoles::CLIENT)
-            ->whereHas('clientProfile.applications.property', function ($query) use ($branchId) {
-                $query->where('branch_id', $branchId);
-            })
             ->with('clientProfile')
             ->orderBy('name')
             ->paginate(10, ['*'], 'clients_page');
 
-        // Owners who own properties in this branch
+        // All owners in the system
         $owners = User::where('role', UserRoles::PROPERTY_OWNER)
-            ->whereHas('ownerProfile.properties', function ($query) use ($branchId) {
-                $query->where('branch_id', $branchId);
-            })
             ->with('ownerProfile')
             ->orderBy('name')
             ->paginate(10, ['*'], 'owners_page');
