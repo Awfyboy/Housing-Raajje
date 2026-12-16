@@ -97,10 +97,18 @@
             </thead>
             <tbody>
                 @foreach ($property->registrations as $reg)
+                    @php
+                        $regStatusStyle = match ($reg->status) {
+                            'pending'   => 'background: #fff6df; color: #b45309; font-weight: 700;',
+                            'approved'  => 'background: #e5f5ec; color: #33825a; font-weight: 700;',
+                            'rejected'  => 'background: #ffdad6; color: #ba1a1a; font-weight: 700;',
+                            default     => 'background: #f1f4f8; color: #71829e; font-weight: 700;',
+                        };
+                    @endphp
                     <tr>
                         <td style="padding: 8px 10px; border-bottom: 1px solid #f1f4f8;">{{ optional($reg->submitted_at)->format('d M Y') ?? '—' }}</td>
                         <td style="padding: 8px 10px; border-bottom: 1px solid #f1f4f8;">{{ $reg->submitter?->name ?? '—' }}</td>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #f1f4f8; text-transform: capitalize;">{{ $reg->status }}</td>
+                        <td style="padding: 8px 10px; border-bottom: 1px solid #f1f4f8; text-transform: capitalize; {{ $regStatusStyle }}">{{ $reg->status }}</td>
                         <td style="padding: 8px 10px; border-bottom: 1px solid #f1f4f8;">{{ $reg->reviewer?->name ?? '—' }}</td>
                         <td style="padding: 8px 10px; border-bottom: 1px solid #f1f4f8;">{{ optional($reg->reviewed_at)->format('d M Y') ?? '—' }}</td>
                         <td style="padding: 8px 10px; border-bottom: 1px solid #f1f4f8; color: #71829e;">{{ $reg->rejection_reason ?? '—' }}</td>
