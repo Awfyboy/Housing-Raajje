@@ -12,7 +12,6 @@
         </a>
     </div>
         <h1 class="section-heading mb-0">Application Details</h1>
-    </div>
 
     @if(session('success'))
         <div class="alert alert-success mb-4">{{ session('success') }}</div>

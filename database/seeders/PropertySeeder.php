@@ -85,14 +85,15 @@ class PropertySeeder extends Seeder
         |--------------------------------------------------------------------------
         |
         */
-        $remaining = 108; //leftover apartments spared from initial owners
+        $remaining = 8; //leftover apartments spared from initial owners
 
         $statuses = array_merge(
-            array_fill(0, 54, Property::STATUS_AVAILABLE),   // ~50%
-            array_fill(0, 27, Property::STATUS_RENTED),      // ~25%
-            array_fill(0, 14, Property::STATUS_PENDING),     // ~13%
-            array_fill(0, 13, Property::STATUS_UNAVAILABLE)  // ~12%
+            array_fill(0, 4, Property::STATUS_AVAILABLE),
+            array_fill(0, 2, Property::STATUS_RENTED),
+            array_fill(0, 1, Property::STATUS_PENDING),
+            array_fill(0, 1, Property::STATUS_UNAVAILABLE)
         );
+        
         shuffle($statuses);
 
         for ($i = 0; $i < $remaining; $i++) {

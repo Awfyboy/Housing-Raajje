@@ -197,19 +197,15 @@ class DatabaseSeeder extends Seeder
         | 5. Generate Fake Owners & Clients
         |--------------------------------------------------------------------------
         */
-        // Create 20 extra owners (adds to the 3 test owners = 23 total)
-        Owner::factory()->count(20)->create();
+        Owner::factory()->count(5)->create();
         
-        // Create 50 extra clients (adds to the 3 test clients = 53 total)
-        Client::factory()->count(50)->create();
+        Client::factory()->count(10)->create();
 
         /*
         |--------------------------------------------------------------------------
         | 6. Seed properties + registrations
         |--------------------------------------------------------------------------
         */
-        // This will now pull from ALL 23 owners (both test and fake)
-        // to generate the 120 properties.
         $this->call(PropertySeeder::class);
     }
 }
