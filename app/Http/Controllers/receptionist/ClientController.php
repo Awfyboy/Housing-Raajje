@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Receptionist;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Client;
 use App\Models\Entity\AuditLog;
+use App\Enums\BranchLocations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,9 @@ class ClientController extends Controller
         // load the linked user, so the form shows the current email and phone
         $client->load('user');
 
-        return view('receptionist.clients.edit', compact('client'));
+        $locations = BranchLocations::cases();
+
+        return view('receptionist.clients.edit', compact('client', 'locations'));
     }
     // save the updated client contact details
      public function update(Request $request, Client $client)
@@ -68,7 +71,7 @@ class ClientController extends Controller
             'gender'             => ['nullable', 'in:male,female,other'],
             'date_of_birth'      => ['nullable', 'date', 'before:today'],
             'maximum_rent'       => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
-            'preferred_location' => ['nullable', 'string', 'max:255'],
+            'preferred_location' => ['nullable', Rule::enum(BranchLocations::class)],
             'preferred_rooms'    => ['nullable', 'integer', 'min:1', 'max:255'],
             'preferred_lease'    => ['nullable', 'integer', 'min:1', 'max:65535'],
         ]);

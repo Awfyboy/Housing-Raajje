@@ -74,7 +74,12 @@
 
             <div style="{{ $group }}">
                 <label style="{{ $label }}">Preferred Location</label>
-                <input type="text" name="preferred_location" value="{{ old('preferred_location', $client->preferred_location) }}" style="{{ $field }}">
+                <select name="preferred_location" style="{{ $field }}">
+                    <option value="">â€”</option>
+                    @foreach ($locations as $location)
+                        <option value="{{ $location->value }}" {{ old('preferred_location', $client->preferred_location) === $location->value ? 'selected' : '' }}>{{ $location->label() }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <div style="{{ $group }}">

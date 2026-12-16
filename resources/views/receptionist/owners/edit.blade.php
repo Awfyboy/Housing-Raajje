@@ -56,6 +56,25 @@
                 <label style="{{ $label }}">Address</label>
                 <textarea name="address" rows="3" style="{{ $field }}">{{ old('address', $owner->address) }}</textarea>
             </div>
+
+            <div style="{{ $group }}">
+                <label style="{{ $label }}">National ID / Passport</label>
+                <input type="text" name="national_id" value="{{ old('national_id', $owner->national_id) }}" pattern="A[0-9]{6}" title="Format: A###### (e.g., A123456)" style="{{ $field }}">
+                <div style="font-size: 11px; color: #71829e; margin-top: 4px;">Format: A followed by 6 digits (e.g., A123456)</div>
+            </div>
+
+            <div style="{{ $group }}">
+                <label style="{{ $label }}">Phone Verified</label>
+                <select name="verified_phone" style="{{ $field }}">
+                    <option value="0" {{ old('verified_phone', $owner->verified_phone) == 0 ? 'selected' : '' }}>No</option>
+                    <option value="1" {{ old('verified_phone', $owner->verified_phone) == 1 ? 'selected' : '' }}>Yes</option>
+                </select>
+            </div>
+
+            <div style="{{ $group }}">
+                <label style="{{ $label }}">Bank Account</label>
+                <input type="text" name="bank_account" value="{{ old('bank_account', $owner->bank_account) }}" style="{{ $field }}">
+            </div>
         </div>
 
         <div style="margin-top: 1.5rem;">

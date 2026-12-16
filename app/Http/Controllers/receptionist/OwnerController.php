@@ -60,10 +60,13 @@ class OwnerController extends Controller
         $user = $owner->user;
 
         $data = $request->validate([
-            'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => ['nullable', 'confirmed', Password::min(8)],
-            'phone'    => ['nullable', 'string', 'max:20'],
-            'address'  => ['nullable', 'string', 'max:1000'],
+            'email'         => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password'      => ['nullable', 'confirmed', Password::min(8)],
+            'phone'         => ['nullable', 'string', 'max:20'],
+            'national_id'   => ['nullable', 'string', 'max:255', 'regex:/^A[0-9]{6}$/'],
+            'verified_phone'=> ['nullable', 'in:0,1'],
+            'bank_account'  => ['nullable', 'string', 'max:255'],
+            'address'       => ['nullable', 'string', 'max:1000'],
         ]);
 
         $user->email = $data['email'];
@@ -73,7 +76,10 @@ class OwnerController extends Controller
             $user->password = $data['password'];
         }
 
-        $owner->address = $data['address'] ?? null;
+        $owner->national_id   = $data['national_id'] ?? null;
+        $owner->verified_phone= $data['verified_phone'] ?? null;
+        $owner->bank_account  = $data['bank_account'] ?? null;
+        $owner->address       = $data['address'] ?? null;
 
         if (! $user->isDirty() && ! $owner->isDirty()) {
             return redirect()->route('receptionist.owners.show', $owner)
