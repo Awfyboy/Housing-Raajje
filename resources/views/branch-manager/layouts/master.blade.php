@@ -770,7 +770,10 @@
                 </button>
 
                 <div>
-                    <div class="topbar-label">Branch Console · Malé HQ</div>
+                    <div class="topbar-label">
+                        Branch Console · {{ Auth::user()->branch->name ?? 'Unassigned' }}
+                    </div>
+
                     <div class="topbar-title">
                         Signed in as {{ auth()->user()?->name ?? 'Branch Manager' }}
                     </div>
