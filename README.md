@@ -1,6 +1,6 @@
 # Distribution & Enterprise Software - Housing 4 Raajje
 A Maldives housing and leasing system developed for the Distribution and Enterprise Software Development Module.<br>
-Developed by Awf, Naaih, Midhuha, Hisan and Mysaan.
+Developed by Awf, Midhuha, Hisan.
 
 ### Stack
 - Docker
@@ -166,7 +166,7 @@ eg -> feat: add migration and model for leasing
 ---
 
 ### Notes
-- There are 18 users that are generated using DatabaseSeeder. Check **"database/seeders/DatabaseSeeder.php"** for some users. Use them for quickly logging in. The password is "password123".
+- Users were generated using DatabaseSeeder. Check phpMyAdmin for some users. Use them for quickly logging in. The password is "password123".
 <br>
 
 - For email verification and MFA code, check **"storage/laravel.logs"** and scroll to the bottom of the logs.
