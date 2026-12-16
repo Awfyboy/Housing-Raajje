@@ -33,6 +33,12 @@
             color: var(--hr-text);
             font-family: "Manrope", sans-serif;
             -webkit-font-smoothing: antialiased;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex: 1;
         }
 
         h1, h2, h3, .font-display {
