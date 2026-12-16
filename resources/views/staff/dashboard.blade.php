@@ -5,15 +5,12 @@
 @section('content')
     <div class="page-heading">
         <div class="eyebrow">Staff / Overview</div>
-
         <h1 class="page-title">Dashboard</h1>
-
         <p class="page-description">
             Monitor your assigned properties, viewings, leases, and client interactions.
         </p>
     </div>
 
-    {{-- Primary statistics --}}
     <section class="stats-grid" aria-label="Staff overview">
         <article class="card metric-card">
             <div class="metric-heading">
@@ -22,13 +19,10 @@
                     <span class="material-symbols-outlined">apartment</span>
                 </span>
             </div>
-
-            <div class="metric-value">12</div>
-
+            <div class="metric-value">{{ $myProperties }}</div>
             <div class="metric-trend">
-                <span class="status status-success">2 new this week</span>
+                <span class="status status-success">In branch</span>
             </div>
-
             <div class="metric-footer">
                 <span>Active listings</span>
                 <strong>100%</strong>
@@ -42,19 +36,16 @@
                     <span class="material-symbols-outlined">calendar_today</span>
                 </span>
             </div>
-
-            <div class="metric-value">24</div>
-
+            <div class="metric-value">{{ $myViewings }}</div>
             <div class="metric-trend">
                 <span class="status status-success">
                     <span class="status-dot"></span>
-                    3 scheduled today
+                    {{ $pendingConfirmations }} scheduled today
                 </span>
             </div>
-
             <div class="metric-footer">
                 <span>Pending confirmations</span>
-                <strong>4</strong>
+                <strong>0</strong>
             </div>
         </article>
 
@@ -65,16 +56,13 @@
                     <span class="material-symbols-outlined">group</span>
                 </span>
             </div>
-
-            <div class="metric-value">38</div>
-
+            <div class="metric-value">{{ $myClients }}</div>
             <div class="metric-trend">
-                <span class="status status-success">+3 this month</span>
+                <span class="status status-success">In branch</span>
             </div>
-
             <div class="metric-footer">
                 <span>Active applications</span>
-                <strong>7</strong>
+                <strong>{{ $activeApplications }}</strong>
             </div>
         </article>
 
@@ -85,19 +73,16 @@
                     <span class="material-symbols-outlined">history_edu</span>
                 </span>
             </div>
-
-            <div class="metric-value">15</div>
-
+            <div class="metric-value">{{ $myLeases }}</div>
             <div class="metric-trend">
                 <span class="status status-success">
                     <span class="status-dot"></span>
-                    2 expiring soon
+                    {{ $expiringSoon }} expiring soon
                 </span>
             </div>
-
             <div class="metric-footer">
                 <span>Active tenants</span>
-                <strong>14</strong>
+                <strong>0</strong>
             </div>
         </article>
     </section>
