@@ -6,7 +6,6 @@
 
 @push('styles')
 <style>
-    /* ... YOUR EXACT STYLES REMAIN UNCHANGED ... */
     .hero {
         position: relative;
         overflow: hidden;
@@ -231,92 +230,41 @@
             </div>
 
             <div class="row g-4">
-                <!-- Property 1 -->
-                <div class="col-md-6 col-xl-4">
-                    <article class="card property-card">
-                        <div class="property-image-wrap">
-                            <img class="property-image" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="Ocean View Residence interior">
-                            <span class="availability-badge">Available now</span>
-                            <button class="save-button" type="button" aria-label="Save Ocean View Residence" aria-pressed="false" data-save-button>
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"></path>
-                                </svg>
-                            </button>
-                        </div>
-                        <div class="card-body p-4">
-                            <p class="property-label mb-1">2 bedrooms</p>
-                            <h3 class="h5 fw-bold mb-2">Ocean View Residence</h3>
-                            <p class="property-location mb-0">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"></path><circle cx="12" cy="10" r="2.5"></circle>
-                                </svg>
-                                Hulhumalé, Phase 2
-                            </p>
-                            <div class="d-flex align-items-center justify-content-between gap-3 border-top mt-4 pt-3">
-                                <p class="property-price mb-0">MVR 18,000 <small>/ month</small></p>
-                                <a class="btn btn-hr rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" href="{{ url('/client/properties/ocean-view-residence') }}" aria-label="View Ocean View Residence">→</a>
+                @forelse($recommendedProperties as $property)
+                    <div class="col-md-6 col-xl-4">
+                        <article class="card property-card">
+                            <div class="property-image-wrap">
+                                <img class="property-image" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="{{ $property->title }} interior">
+                                
+                                <span class="availability-badge">Available now</span>
+                                
+                                <button class="save-button" type="button" aria-label="Save {{ $property->title }}" aria-pressed="false" data-save-button>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"></path>
+                                    </svg>
+                                </button>
                             </div>
-                        </div>
-                    </article>
-                </div>
-
-                <!-- Property 2 -->
-                <div class="col-md-6 col-xl-4">
-                    <article class="card property-card">
-                        <div class="property-image-wrap">
-                            <img class="property-image" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="Reefside Studio interior">
-                            <span class="availability-badge">Available soon</span>
-                            <button class="save-button is-saved" type="button" aria-label="Remove Reefside Studio from saved properties" aria-pressed="true" data-save-button>
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"></path>
-                                </svg>
-                            </button>
-                        </div>
-                        <div class="card-body p-4">
-                            <p class="property-label mb-1">1 bedroom</p>
-                            <h3 class="h5 fw-bold mb-2">Reefside Studio</h3>
-                            <p class="property-location mb-0">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"></path><circle cx="12" cy="10" r="2.5"></circle>
-                                </svg>
-                                Henveiru, Malé
-                            </p>
-                            <div class="d-flex align-items-center justify-content-between gap-3 border-top mt-4 pt-3">
-                                <p class="property-price mb-0">MVR 12,000 <small>/ month</small></p>
-                                <a class="btn btn-hr rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" href="{{ url('/client/properties/reefside-studio') }}" aria-label="View Reefside Studio">→</a>
+                            <div class="card-body p-4">
+                                <p class="property-label mb-1">{{ $property->bedrooms }} bedrooms · {{ ucfirst($property->property_type) }}</p>
+                                <h3 class="h5 fw-bold mb-2">{{ $property->title }}</h3>
+                                <p class="property-location mb-0">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"></path><circle cx="12" cy="10" r="2.5"></circle>
+                                    </svg>
+                                    {{ $property->location }}
+                                </p>
+                                <div class="d-flex align-items-center justify-content-between gap-3 border-top mt-4 pt-3">
+                                    <p class="property-price mb-0">MVR {{ number_format($property->monthly_rent, 0) }} <small>/ month</small></p>
+                                    <a class="btn btn-hr rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" href="{{ route('client.properties.show', $property) }}" aria-label="View {{ $property->title }}">→</a>
+                                </div>
                             </div>
-                        </div>
-                    </article>
-                </div>
-
-                <!-- Property 3 -->
-                <div class="col-md-6 col-xl-4">
-                    <article class="card property-card">
-                        <div class="property-image-wrap">
-                            <img class="property-image" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="Palm Court Apartment interior">
-                            <span class="availability-badge">Available now</span>
-                            <button class="save-button" type="button" aria-label="Save Palm Court Apartment" aria-pressed="false" data-save-button>
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"></path>
-                                </svg>
-                            </button>
-                        </div>
-                        <div class="card-body p-4">
-                            <p class="property-label mb-1">3 bedrooms</p>
-                            <h3 class="h5 fw-bold mb-2">Palm Court Apartment</h3>
-                            <p class="property-location mb-0">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"></path><circle cx="12" cy="10" r="2.5"></circle>
-                                </svg>
-                                Hulhumalé, Phase 1
-                            </p>
-                            <div class="d-flex align-items-center justify-content-between gap-3 border-top mt-4 pt-3">
-                                <p class="property-price mb-0">MVR 25,000 <small>/ month</small></p>
-                                <a class="btn btn-hr rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" href="{{ url('/client/properties/palm-court-apartment') }}" aria-label="View Palm Court Apartment">→</a>
-                            </div>
-                        </div>
-                    </article>
-                </div>
+                        </article>
+                    </div>
+                @empty
+                    <div class="col-12">
+                        <p class="text-muted-custom">No properties available at the moment.</p>
+                    </div>
+                @endforelse
             </div>
 
             <a class="text-link d-inline-flex d-sm-none mt-3" href="{{ url('/client/properties') }}">
@@ -344,11 +292,22 @@
                                             <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path>
                                         </svg>
                                     </span>
-                                    <span class="status-pill">Active</span>
+                                    
+                                    @php
+                                        $appCount = Auth::user()->clientProfile->applications()->count();
+                                    @endphp
+                                    
+                                    @if($appCount > 0)
+                                        <span class="status-pill success">Active</span>
+                                    @else
+                                        <span class="status-pill">None</span>
+                                    @endif
                                 </div>
-                                <p class="text-muted-custom small fw-bold mt-4 mb-1">Applications</p>
-                                <p class="display-6 fw-bold mb-0">2</p>
-                                <a class="text-link mt-4" href="{{ url('/client/applications') }}">View applications <span aria-hidden="true">→</span></a>
+                                <p class="text-muted-custom small fw-bold mt-4 mb-1">Total applications</p>
+                                <p class="display-6 fw-bold mb-0">{{ $appCount }}</p>
+                                <a class="text-link mt-4" href="{{ route('client.applications.index') }}">
+                                    View applications <span aria-hidden="true">→</span>
+                                </a>
                             </div>
                         </article>
                     </div>
@@ -364,17 +323,11 @@
                                             <path d="M16 2v4M8 2v4M3 10h18"></path>
                                         </svg>
                                     </span>
-                                    <span class="status-pill success">Confirmed</span>
+                                    <span class="status-pill">None</span>
                                 </div>
                                 <p class="text-muted-custom small fw-bold mt-4 mb-1">Upcoming viewing</p>
-                                <p class="h5 fw-bold mb-2">Tomorrow, 4:00 PM</p>
-                                <p class="property-location mb-0">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"></path><circle cx="12" cy="10" r="2.5"></circle>
-                                    </svg>
-                                    Ocean View Residence, Apt 204
-                                </p>
-                                <a class="text-link mt-4" href="{{ url('/client/schedule') }}">View schedule <span aria-hidden="true">→</span></a>
+                                <p class="h5 fw-bold mb-2">No viewings scheduled</p>
+                                <span class="text-muted small mt-4 d-block">Coming soon</span>
                             </div>
                         </article>
                     </div>
@@ -389,25 +342,12 @@
                                             <path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path>
                                         </svg>
                                     </span>
-                                    <span class="status-pill success">Paid</span>
+                                    <span class="status-pill">No Active Lease</span>
                                 </div>
-
-                                <div class="row g-3 align-items-end mt-3">
-                                    <div class="col-sm">
-                                        <p class="small fw-bold mb-1" style="color: #6d5548;">Current lease</p>
-                                        <h3 class="h5 fw-bold mb-2">Ocean View Residence</h3>
-                                        <p class="small mb-0" style="color: #6d5548;">MVR 18,000 / month · Apt 204</p>
-                                    </div>
-                                    <div class="col-sm-auto">
-                                        <p class="small fw-semibold mb-1" style="color: #6d5548;">Next payment</p>
-                                        <p class="small fw-bold mb-0">Due March 8</p>
-                                    </div>
-                                </div>
-
-                                <div class="lease-progress mt-4" role="progressbar" aria-label="Lease progress" aria-valuenow="83" aria-valuemin="0" aria-valuemax="100">
-                                    <div class="lease-progress-bar"></div>
-                                </div>
-                                <a class="text-link mt-4" href="{{ url('/client/leases') }}">Manage lease <span aria-hidden="true">→</span></a>
+                                <p class="small fw-bold mb-1 mt-3" style="color: #6d5548;">Current lease</p>
+                                <h3 class="h5 fw-bold mb-2">None</h3>
+                                <p class="small mb-0" style="color: #6d5548;">You do not have an active lease yet.</p>
+                                <span class="text-muted small mt-4 d-block">Coming soon</span>
                             </div>
                         </article>
                     </div>
@@ -419,7 +359,6 @@
 
 @push('scripts')
 <script>
-    // Prototype interaction only. Connect saved properties to Laravel routes/controllers later.
     document.querySelectorAll('[data-save-button]').forEach((button) => {
         button.addEventListener('click', () => {
             const isSaved = button.getAttribute('aria-pressed') === 'true';

@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
+use App\Http\Controllers\Client\PropertyController as ClientPropertyController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +22,14 @@ Route::get('/', function () {
     if (Auth::check()) {
         return redirect()->route(Auth::user()->dashboardRoute());
     }
-    return view('client.home');
+    
+    // Fetch 3 random available properties for guests
+    $recommendedProperties = \App\Models\Entity\Property::where('status', \App\Models\Entity\Property::STATUS_AVAILABLE)
+        ->inRandomOrder()
+        ->take(3)
+        ->get();
+
+    return view('client.home', compact('recommendedProperties'));
 })->name('home');
 
 //Guest Routes
@@ -94,8 +103,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     //Client
-    Route::view('/client/home', 'client.home')->name('client.dashboard'); 
-    Route::view('/client/properties', 'client.properties.index')->name('client.properties');
+    Route::prefix('client')->name('client.')->group(function () {
+        Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
+        
+        // Property market search
+        Route::get('/properties', [ClientPropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
+        // Applications
+        Route::get('/applications', [ClientPropertyController::class, 'myApplications'])->name('applications.index');
+        Route::get('/applications/{application}', [ClientPropertyController::class, 'showApplication'])->name('applications.show');
+        Route::post('/properties/{property}/apply', [ClientPropertyController::class, 'apply'])->name('applications.store');
+        Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
+        
+        // Dummy pages - use this as reference/ improve from it 
+        //Route::view('/schedule', 'client.schedule.index')->name('schedule');
+        //Route::view('/messages', 'client.messages.index')->name('messages');
+        //Route::view('/applications', 'client.applications.index')->name('applications');
+        //Route::view('/leases', 'client.leases.index')->name('leases');
+    }); 
 
     //Owner
     Route::prefix('owner')->name('owner.')->group(function () {
@@ -110,6 +135,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/properties/{property}', [OwnerPropertyController::class, 'update'])->name('properties.update');
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
     });
+
     //Staff
     Route::view('/staff/dashboard', 'staff.dashboard')->name('staff.dashboard');
 
