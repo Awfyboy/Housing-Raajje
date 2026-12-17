@@ -42,7 +42,7 @@
                 <div class="text-danger small mt-1">{{ $message }}</div>
             @enderror
         </div>
-        
+
         {{-- MANDATORY FIELDS FOR BOTH ROLES --}}
         <div class="mb-3">
             <label for="name" class="form-label fw-bold small">
@@ -172,8 +172,13 @@
             <div class="mb-3">
                 <label class="form-label fw-bold small">National ID / Passport</label>
                 <input type="text" name="national_id"
-                       class="form-control @error('national_id') is-invalid @enderror"
-                       value="{{ old('national_id') }}">
+                    class="form-control @error('national_id') is-invalid @enderror"
+                    value="{{ old('national_id') }}"
+                    pattern="A\d{6}"
+                    maxlength="7"
+                    placeholder="A123456"
+                    title="Format: A followed by 6 digits (e.g., A123456)">
+                <small class="text-muted">Format: <strong>A</strong> followed by 6 digits (e.g., A123456).</small>
                 @error('national_id')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
@@ -182,8 +187,13 @@
             <div class="mb-3">
                 <label class="form-label fw-bold small">Bank Account Details</label>
                 <input type="text" name="bank_account"
-                       class="form-control @error('bank_account') is-invalid @enderror"
-                       value="{{ old('bank_account') }}">
+                    class="form-control @error('bank_account') is-invalid @enderror"
+                    value="{{ old('bank_account') }}"
+                    pattern="BML-\d{9}"
+                    maxlength="13"
+                    placeholder="BML-123456789"
+                    title="Format: BML- followed by 9 digits (e.g., BML-123456789)">
+                <small class="text-muted">Format: <strong>BML-</strong> followed by 9 digits (e.g., BML-123456789).</small>
                 @error('bank_account')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror

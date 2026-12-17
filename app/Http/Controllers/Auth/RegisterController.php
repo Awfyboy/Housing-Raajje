@@ -47,12 +47,13 @@ class RegisterController extends Controller
             ];
         } elseif ($request->input('role') === 'property_owner') {
             $rules += [
-                'national_id'  => ['nullable', 'string', 'max:255'],
-                'bank_account' => ['nullable', 'string', 'max:255'],
+                // National ID: 'A' followed by exactly 6 digits — e.g. A123456
+                'national_id'  => ['nullable', 'string', 'regex:/^A\d{6}$/'],
+                // Bank account: 'BML-' followed by exactly 9 digits — e.g. BML-123456789
+                'bank_account' => ['nullable', 'string', 'regex:/^BML-\d{9}$/'],
                 'address'      => ['nullable', 'string', 'max:1000'],
             ];
         }
-
         $data = $request->validate($rules);
 
         $role = $data['role'] === 'property_owner'
