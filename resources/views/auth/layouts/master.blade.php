@@ -140,6 +140,12 @@
             border-color: var(--hr-primary);
             box-shadow: 0 0 0 0.25rem rgba(91, 61, 46, 0.1);
         }
+        
+        .required-mark {
+            color: #ba1a1a;
+            font-weight: 700;
+            margin-left: 2px;
+        }
     </style>
 
     @stack('styles')
