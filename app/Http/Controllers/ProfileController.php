@@ -282,12 +282,22 @@ class ProfileController extends Controller
 
         return redirect()->route('profile.edit')->with('status', 'Email address updated successfully!');
     }
+    
 
-
-
-    //delete account
     public function destroy(Request $request)
     {
+        // Block roles that are not allowed to self-delete
+        $blockedRoles = [
+            UserRoles::ADMIN,
+            UserRoles::BRANCH_MANAGER,
+            UserRoles::STAFF,
+            UserRoles::RECEPTIONIST,
+        ];
+
+        if (in_array($request->user()->role, $blockedRoles)) {
+            abort(403, 'You are not allowed to delete your account.');
+        }
+
         $request->validate([
             'delete_password' => ['required', 'current_password'],
         ]);
