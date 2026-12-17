@@ -13,6 +13,7 @@ use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
 use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
+use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
 use App\Http\Controllers\BranchManager\StaffController;
 use App\Http\Controllers\BranchManager\PropertyController as BranchManagerPropertyController;
@@ -159,7 +160,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     //Receptionist
     Route::prefix('receptionist')->name('receptionist.')->group(function () {
-        Route::view('/dashboard', 'receptionist.dashboard')->name('dashboard');
+        Route::get('/dashboard', [ReceptionistDashboardController::class, 'index'])->name('dashboard');
 
         //Client Management
         Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');
@@ -172,6 +173,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/property-owners/{owner}', [ReceptionistOwnerController::class, 'show'])->name('owners.show');
         Route::get('/property-owners/{owner}/edit', [ReceptionistOwnerController::class, 'edit'])->name('owners.edit');
         Route::put('/property-owners/{owner}', [ReceptionistOwnerController::class, 'update'])->name('owners.update');
+
+        // Property Search (read only, restricted to the receptionist's own branch)
+        Route::get('/properties', [ReceptionistPropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [ReceptionistPropertyController::class, 'show'])->name('properties.show');
     });    
 
     //Branch Manager
@@ -207,12 +212,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         //Support
         Route::view('/support', 'branch-manager.operations.support')->name('support');
-    });
-
-    // Receptionist Property Search (read only, restricted to the receptionist's own branch)
-    Route::prefix('receptionist')->name('receptionist.')->group(function () {
-        Route::get('/properties', [ReceptionistPropertyController::class, 'index'])->name('properties.index');
-        Route::get('/properties/{property}', [ReceptionistPropertyController::class, 'show'])->name('properties.show');
     });
 
     // Admin Dashboard
