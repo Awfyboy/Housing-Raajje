@@ -782,7 +782,7 @@
                                 @if (trim($__env->yieldContent('activeNav')) === 'maintenance') aria-current="page" @endif
                                 href="{{ url('/owner/maintenance') }}"
                             >
-                                Maintenance
+                                Inquiry
                             </a>
                         </li>
 
