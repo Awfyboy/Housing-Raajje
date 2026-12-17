@@ -164,7 +164,10 @@
                 @endif
 
                 <div class="mt-4">
-                    <button type="submit" class="btn btn-hr w-100" style="padding: 0.75rem 1.25rem; border-radius: 0.5rem; background: #432d24; color: #fff; font-weight: 800; border: 0; cursor: pointer;">
+                    <button type="submit" class="btn btn-hr w-100" style="padding: 0.75rem 1.25rem; border-radius: 0.5rem; background: #432d24; color: #fff; font-weight: 800; border: 0; cursor: pointer;"
+                           @if(in_array(auth()->user()->role, [\App\Enums\UserRoles::RECEPTIONIST, \App\Enums\UserRoles::STAFF, \App\Enums\UserRoles::BRANCH_MANAGER]))
+                               disabled
+                           @endif>
                         Update Profile
                     </button>
                 </div>
@@ -270,9 +273,14 @@
                 </form>
             </div>
             {{--DELETE ACCOUNT--}}
-            @if(auth()->user()->role !== \App\Enums\UserRoles::ADMIN)
+            @if(!in_array(auth()->user()->role, [
+                \App\Enums\UserRoles::ADMIN,
+                \App\Enums\UserRoles::RECEPTIONIST,
+                \App\Enums\UserRoles::STAFF,
+                \App\Enums\UserRoles::BRANCH_MANAGER,
+            ]))
             <div class="border-top pt-4 mt-5 mb-5">
-            
+
                 <h5 class="font-display mb-3" style="color: #ba1a1a;">Danger Zone</h5>
                 <p class="small text-muted">Once you delete your account, all your data will be permanently removed. This action cannot be undone.</p>
 
@@ -283,7 +291,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold small">Confirm Password to Delete</label>
                         <input type="password" class="form-control" name="delete_password" required
-                               style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #ddd;">
+                            style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #ddd;">
                     </div>
 
                     <button type="submit" style="padding: 0.75rem 1.25rem; border-radius: 0.5rem; background: #ba1a1a; color: #fff; font-weight: 800; border: 0; cursor: pointer;">
