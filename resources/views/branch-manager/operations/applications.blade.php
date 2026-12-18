@@ -14,7 +14,7 @@
 <div class="card">
     <div class="card-heading d-flex justify-content-between align-items-center flex-wrap gap-3">
         <h2 class="card-title">Application Queue</h2>
-
+        
         <form method="GET" action="{{ route('branch-manager.operations.applications') }}" style="display: flex; gap: 0.5rem;">
             <select name="status" class="form-control" style="padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #ddd;">
                 <option value="">All Statuses</option>
@@ -35,7 +35,6 @@
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Status</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Date</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Reviewed By (Staff)</th>
-                    <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -54,7 +53,7 @@
                                     'approved' => 'background: #e5f5ec; color: #33825a;',
                                     'rejected' => 'background: #ffdad6; color: #ba1a1a;',
                                     'withdrawn'=> 'background: #f1f4f8; color: #71829e;',
-                                    default    => 'background: #fff6df; color: #b45309;',
+                                    default    => 'background: #fff6df; color: #b45309;', // pending/under review
                                 };
                             @endphp
                             <span style="font-size: 10px; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; {{ $statusStyle }}">
@@ -72,16 +71,10 @@
                                 <span class="text-muted small">Awaiting Staff</span>
                             @endif
                         </td>
-                        <td style="padding: 0.6rem 0.75rem;">
-                            <a href="{{ route('branch-manager.operations.applications.show', $application) }}"
-                               style="display: inline-block; padding: 0.4rem 0.75rem; border: 1px solid #dfe6ef; border-radius: 0.375rem; background: #ffffff; color: #151e32; font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap;">
-                                View Details
-                            </a>
-                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" style="padding: 2rem; text-align: center; color: #a0aec0;">
+                        <td colspan="5" style="padding: 2rem; text-align: center; color: #a0aec0;">
                             No applications found for this branch.
                         </td>
                     </tr>

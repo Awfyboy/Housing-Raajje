@@ -29,31 +29,6 @@ class OperationsController extends Controller
         return view('branch-manager.operations.applications', compact('applications', 'statusFilter'));
     }
 
-    public function showApplication(Application $application)
-    {
-        abort_unless(
-            $application->property && $application->property->branch_id === Auth::user()->branch_id,
-            403,
-            'This application belongs to another branch.'
-        );
-
-        $application->load([
-            'property.branch',
-            'property.owner.user',
-            'client.user',
-            'reviewer',
-        ]);
-
-        return view('branch-manager.operations.show', [
-            'operationType' => 'application',
-            'record'        => $application,
-            'title'         => 'Application #' . $application->id,
-            'description'   => 'Review application details, client profile, and current status.',
-            'backUrl'       => route('branch-manager.operations.applications'),
-            'backLabel'     => 'Back to applications',
-        ]);
-    }
-    //stubs
     public function viewings()   { return view('branch-manager.operations.viewings'); }
     public function leases()     { return view('branch-manager.operations.leases'); }
     public function payments()   { return view('branch-manager.operations.payments'); }
