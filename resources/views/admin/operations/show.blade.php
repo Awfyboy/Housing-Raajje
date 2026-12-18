@@ -31,7 +31,8 @@
 
     @switch($operationType ?? null)
 
-        @case('application')
+    {{-- APPLICATION --}}
+    @case('application')
             @php $application = $record; @endphp
 
             {{-- Application Overview --}}
@@ -150,14 +151,43 @@
                     </div>
                 </div>
             @endif
-            @break
+        @break
 
-        @default
-            <div class="card">
-                <div style="padding:2rem; text-align:center; color:var(--text-muted);">
-                    Unknown operation type.
-                </div>
+    {{--  LEASE --}}
+    @case('lease')
+        <div class="card">
+            <div class="card-heading"><h2 class="card-title">Lease</h2></div>
+            <div style="padding: 16px 18px; color: #71829e; font-size: 13px;">
+                Lease detail view will be rendered here once the module is built.
             </div>
-    @endswitch
-    {{-- will add the cases later--}}
+        </div>
+        @break
+
+    {{--  VIEWING --}}
+    @case('viewing')
+        <div class="card">
+            <div class="card-heading"><h2 class="card-title">Viewing</h2></div>
+            <div style="padding: 16px 18px; color: #71829e; font-size: 13px;">
+                Viewing detail view will be rendered here once the module is built.
+            </div>
+        </div>
+        @break
+
+    {{-- MAINTENANCE --}}
+    @case('maintenance')
+        <div class="card">
+            <div class="card-heading"><h2 class="card-title">Maintenance Request</h2></div>
+            <div style="padding: 16px 18px; color: #71829e; font-size: 13px;">
+                Maintenance detail view will be rendered here once the module is built.
+            </div>
+        </div>
+        @break
+
+    @default
+        <div class="card">
+            <div style="padding: 2rem; text-align: center; color: #a0aec0;">
+                Unknown operation type.
+            </div>
+        </div>
+@endswitch
 @endsection
