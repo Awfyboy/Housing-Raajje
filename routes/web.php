@@ -155,6 +155,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/property-registrations', [\App\Http\Controllers\Staff\PropertyController::class, 'registrations'])->name('properties.registrations');
         Route::post('/properties/{property}/approve', [\App\Http\Controllers\Staff\PropertyController::class, 'approve'])->name('properties.approve');
         Route::post('/properties/{property}/reject', [\App\Http\Controllers\Staff\PropertyController::class, 'reject'])->name('properties.reject');
+        
+        // Property Matching
+        Route::get('/property-matching', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'index'])->name('property-matching.index');
+        Route::post('/property-matching/{client}/confirm', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'confirm'])->name('property-matching.confirm');
+        Route::delete('/property-matching/{client}/{property}/remove', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'remove'])->name('property-matching.remove');
     });
 
     //Receptionist
