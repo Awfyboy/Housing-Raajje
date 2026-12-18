@@ -251,6 +251,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/properties/{property}/reject',  [PropertyController::class, 'reject'])->name('properties.reject');
         Route::delete('/properties/{property}',       [PropertyController::class, 'destroy'])->name('properties.destroy');
 
+        //Operations Oversight
+        Route::get('/applications', [\App\Http\Controllers\Admin\OperationsController::class, 'applications'])->name('operations.applications');
+        Route::get('/applications/{application}', [\App\Http\Controllers\Admin\OperationsController::class, 'showApplication'])->name('operations.applications.show');
+        
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
