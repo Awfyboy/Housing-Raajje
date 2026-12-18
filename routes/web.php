@@ -131,10 +131,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Owner
     Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
-        
+
         // Property Management
-        Route::get('/properties', [\App\Http\Controllers\Staff\PropertyController::class, 'index'])->name('properties.index');
-        Route::get('/properties/{property}', [\App\Http\Controllers\Staff\PropertyController::class, 'show'])->name('properties.show');
+        Route::get('/properties', [OwnerPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/create', [OwnerPropertyController::class, 'create'])->name('properties.create');
         Route::post('/properties', [OwnerPropertyController::class, 'store'])->name('properties.store');
         Route::get('/properties/{property}', [OwnerPropertyController::class, 'show'])->name('properties.show');
