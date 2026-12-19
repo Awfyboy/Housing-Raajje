@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Receptionist\PropertyController as ReceptionistPropertyController;
+use App\Http\Controllers\Receptionist\AppointmentController as ReceptionistAppointmentController;
 
 //Home
 Route::get('/', function () {
@@ -160,6 +161,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Receptionist
     Route::prefix('receptionist')->name('receptionist.')->group(function () {
         Route::view('/dashboard', 'receptionist.dashboard')->name('dashboard');
+
+        //Appointment Coordination
+        Route::get('/appointments', [ReceptionistAppointmentController::class, 'index'])->name('appointments.index');
 
         //Client Management
         Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');
