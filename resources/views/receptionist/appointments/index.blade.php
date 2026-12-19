@@ -38,7 +38,14 @@
                 You are not assigned to a branch yet, no appointments to view.
             @endif
         </p>
+        <a href="{{ route('receptionist.appointments.create') }}" class="btn btn-primary btn-sm" style="margin-top: 12px;">+ Schedule Appointment</a>
     </div>
+
+    @if (session('status'))
+        <div style="padding: 1rem; margin-bottom: 1rem; border-radius: 0.5rem; font-size: 12px; background: #e5f5ec; color: #33825a; border: 1px solid #46a773;">
+            ✅ {{ session('status') }}
+        </div>
+    @endif
 
     <div class="card" style="margin-bottom: 18px;">
         <div class="card-heading" style="flex-wrap: wrap;">
