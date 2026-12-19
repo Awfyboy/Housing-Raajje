@@ -206,7 +206,7 @@
                     <div class="col-12 col-md-6 col-xl-4">
                         <article class="property-card h-100">
                             <div class="position-relative overflow-hidden">
-                                <img src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="{{ $property->title }}" class="property-image" loading="lazy">
+                                <img src="{{ $property->image_url }}" alt="{{ $property->title }}" class="property-image" loading="lazy">
                                 <span class="badge bg-light text-success position-absolute top-0 start-0 m-3">
                                     <span class="availability-dot"></span> Available now
                                 </span>
