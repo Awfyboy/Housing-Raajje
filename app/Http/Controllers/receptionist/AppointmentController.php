@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Entity\Staff;
 use App\Models\Entity\Viewing;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class AppointmentController extends Controller
 {
@@ -33,7 +34,7 @@ class AppointmentController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // staff of the receptionist's branch, used for the staff filter dropdown
+        // staff of the receptionist's branch
         $staffMembers = $branchId
             ? Staff::with('user')
                 ->whereHas('user', fn ($q) => $q->where('branch_id', $branchId))
@@ -41,6 +42,39 @@ class AppointmentController extends Controller
                 ->sortBy('user.name')
             : collect();
 
-        return view('receptionist.appointments.index', compact('appointments', 'staffMembers'));
+        // staff availability: the time being checked, defaults to the next full hour
+        $checkAt = $request->filled('check_at')
+            ? rescue(fn () => Carbon::parse($request->input('check_at')), null)
+            : null;
+        $checkAt ??= now()->addHour()->startOfHour();
+
+        // viewings that overlap the checked time, one per busy staff member
+        $busyViewings = Viewing::query()
+            ->with('application.property')
+            ->active()
+            ->overlapping($checkAt)
+            ->whereIn('staff_id', $staffMembers->pluck('id'))
+            ->get()
+            ->keyBy('staff_id');
+
+        // availability is derived: employment status first, then any overlapping viewing
+        $availability = $staffMembers->map(function ($staff) use ($busyViewings) {
+            $busy = $busyViewings->get($staff->id);
+
+            if ($staff->employment_status !== Staff::STATUS_ACTIVE) {
+                $state = 'unavailable';
+                $note = ucfirst(str_replace('_', ' ', $staff->employment_status));
+            } elseif ($busy) {
+                $state = 'busy';
+                $note = $busy->scheduled_at->format('h:i A') . ' · ' . $busy->application->property->title;
+            } else {
+                $state = 'available';
+                $note = null;
+            }
+
+            return ['staff' => $staff, 'state' => $state, 'note' => $note];
+        });
+
+        return view('receptionist.appointments.index', compact('appointments', 'staffMembers', 'availability', 'checkAt'));
     }
 }

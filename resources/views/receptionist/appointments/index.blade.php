@@ -20,6 +20,10 @@
 
     .empty-state { padding:48px 20px; text-align:center; color:var(--text-muted); }
     .empty-state .material-symbols-outlined { font-size:42px; opacity:.5; display:block; margin-bottom:8px; }
+
+    .availability-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+    .availability-item { padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface-soft); }
+    .availability-item .cell-title { margin-bottom:6px; }
 </style>
 @endpush
 
@@ -34,6 +38,48 @@
                 You are not assigned to a branch yet, no appointments to view.
             @endif
         </p>
+    </div>
+
+    <div class="card" style="margin-bottom: 18px;">
+        <div class="card-heading" style="flex-wrap: wrap;">
+            <div>
+                <h2 class="card-title">Staff Availability</h2>
+                <p class="card-subtitle">
+                    {{ $checkAt->format('d M Y, h:i A') }} – {{ $checkAt->copy()->addHour()->format('h:i A') }}
+                </p>
+            </div>
+
+            <form method="GET" action="{{ route('receptionist.appointments.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <input type="datetime-local" name="check_at" value="{{ $checkAt->format('Y-m-d\TH:i') }}"
+                       style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-input); color: var(--text-body); font-size: 12px;">
+                <button type="submit" class="btn btn-primary btn-sm">Check</button>
+            </form>
+        </div>
+
+        @if ($availability->isEmpty())
+            <p class="cell-sub">No staff is assigned to your branch.</p>
+        @else
+            <div class="availability-grid">
+                @foreach ($availability as $row)
+                    @php
+                        $statusClass = match ($row['state']) {
+                            'available' => 'status-success',
+                            'busy'      => 'status-warning',
+                            default     => 'status-neutral',
+                        };
+                    @endphp
+                    <div class="availability-item">
+                        <div class="cell-title">{{ $row['staff']->user->name }}</div>
+                        <span class="status {{ $statusClass }}">
+                            <span class="status-dot"></span>{{ $row['state'] }}
+                        </span>
+                        @if ($row['note'])
+                            <div class="cell-sub">{{ $row['note'] }}</div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @endif
     </div>
 
     <form method="GET" action="{{ route('receptionist.appointments.index') }}" class="filter-bar">
