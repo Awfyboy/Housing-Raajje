@@ -164,6 +164,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Client Overview 
         Route::get('/clients', [\App\Http\Controllers\Staff\ClientController::class, 'index'])->name('clients.index');
         Route::get('/clients/{client}', [\App\Http\Controllers\Staff\ClientController::class, 'show'])->name('clients.show');
+
+        // Applications
+        Route::get('/applications', [\App\Http\Controllers\Staff\ApplicationController::class, 'index'])->name('applications.index');
+        Route::get('/applications/{application}', [\App\Http\Controllers\Staff\ApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/applications/{application}/approve', [\App\Http\Controllers\Staff\ApplicationController::class, 'approve'])->name('applications.approve');
+        Route::post('/applications/{application}/reject', [\App\Http\Controllers\Staff\ApplicationController::class, 'reject'])->name('applications.reject');
     });
 
     //Receptionist
