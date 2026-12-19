@@ -209,6 +209,29 @@ class AppointmentController extends Controller
 
     }
 
+    // cancel an appointment
+    public function cancel(Viewing $viewing)
+    {
+        $this->authorizeAppointment($viewing);
+
+        DB::transaction(function () use ($viewing) {
+            $viewing->update(['status' => Viewing::STATUS_CANCELLED]);
+
+            //Audit Log: appointment cancelled
+            AuditLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'CANCEL_APPOINTMENT',
+                'entity_type' => 'Viewing',
+                'entity_id' => $viewing->id,
+                'description' => "Cancelled appointment #{$viewing->id} for client {$viewing->application->client->full_name} at {$viewing->application->property->title} that was scheduled for {$viewing->scheduled_at->format('d M Y, h:i A')}.",
+                'ip_address' => request()->ip(),
+            ]);
+        });
+
+        return redirect()->route('receptionist.appointments.index')
+            ->with('status', 'Appointment cancelled.');
+    }
+
     private function branchApplications($branchId)
     {
         return Application::query()

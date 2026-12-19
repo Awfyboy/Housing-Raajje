@@ -161,7 +161,16 @@
                             </td>
                             <td>
                                 @if (in_array($appointment->status, ['scheduled', 'confirmed']))
-                                    <a href="{{ route('receptionist.appointments.edit', $appointment) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                    <div style="display: flex; gap: 6px;">
+                                        <a href="{{ route('receptionist.appointments.edit', $appointment) }}" class="btn btn-secondary btn-sm">Edit</a>
+
+                                        <form method="POST" action="{{ route('receptionist.appointments.cancel', $appointment) }}"
+                                              onsubmit="return confirm('Cancel this appointment?');">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger);">Cancel</button>
+                                        </form>
+                                    </div>
                                 @endif
                             </td>
                         </tr>
