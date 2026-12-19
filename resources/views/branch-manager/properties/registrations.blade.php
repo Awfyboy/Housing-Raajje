@@ -14,7 +14,7 @@
 <div class="card">
     <div class="card-heading d-flex justify-content-between align-items-center flex-wrap gap-3">
         <h2 class="card-title">Registration Queue</h2>
-        
+
         <form method="GET" action="{{ route('branch-manager.properties.registrations') }}" style="display: flex; gap: 0.5rem;">
             <select name="status" class="form-control" style="padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #ddd;">
                 <option value="">All Statuses</option>
@@ -31,6 +31,7 @@
             <thead>
                 <tr style="border-bottom: 1px solid #dfe6ef;">
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Property</th>
+                    <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Owner</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Status</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Submitted</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #71829e; font-weight: 700;">Reviewed By (Staff)</th>
@@ -41,10 +42,21 @@
                 @forelse ($registrations as $registration)
                     <tr style="border-bottom: 1px solid #f1f4f8;">
                         <td style="padding: 0.6rem 0.75rem;">
-                            <div style="font-weight: 600; color: #151e32;">{{ $registration->property->title }}</div>
-                            <div style="font-size: 11px; color: #71829e;">Owner: {{ $registration->property->owner->user->name ?? 'Unknown' }}</div>
+                            <div style="display:flex; gap:12px; align-items:center;">
+                                <img src="{{ $registration->property->image_url }}"
+                                     alt="{{ $registration->property->title }}"
+                                     style="width:64px; height:48px; object-fit:cover; border-radius:6px; flex-shrink:0; background:#e3cdb8;">
+                                <div>
+                                    <div style="font-weight: 600; color: #151e32;">{{ $registration->property->title }}</div>
+                                    <div style="font-size: 11px; color: #71829e;">{{ $registration->property->address }}</div>
+                                </div>
+                            </div>
                         </td>
-                        
+
+                        <td style="padding: 0.6rem 0.75rem; color: #4a5568;">
+                            {{ $registration->property->owner->user->name ?? 'Unknown' }}
+                        </td>
+
                         <td style="padding: 0.6rem 0.75rem;">
                             @php
                                 $statusStyle = match ($registration->status) {
@@ -73,14 +85,15 @@
                         </td>
 
                         <td style="padding: 0.6rem 0.75rem;">
-                            <a href="{{ route('branch-manager.properties.registrations.show', $registration) }}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; min-height: 28px; font-size: 10px;">
+                            <a href="{{ route('branch-manager.properties.registrations.show', $registration) }}"
+                               class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 10px;">
                                 View Details
                             </a>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="padding: 2rem; text-align: center; color: #a0aec0;">
+                        <td colspan="6" style="padding: 2rem; text-align: center; color: #a0aec0;">
                             No registrations found for this branch.
                         </td>
                     </tr>
