@@ -22,6 +22,14 @@ class PropertySeeder extends Seeder
 
         $branches = Branch::pluck('id', 'name');
 
+        // rotate through the 6 default property images
+        $imageIndex = 0;
+        $nextImage = function () use (&$imageIndex) {
+            $img = Property::DEFAULT_IMAGES[$imageIndex % count(Property::DEFAULT_IMAGES)];
+            $imageIndex++;
+            return $img;
+        };
+
         /*
         |--------------------------------------------------------------------------
         |   Guaranteed statuses for owners (owner1, owner2, owner3)
@@ -66,6 +74,7 @@ class PropertySeeder extends Seeder
                     'branch_id'     => $branches[$branchName] ?? null,
                     'title'         => $title,
                     'description'   => "Property owned by {$owner->user->name}.",
+                    'image_path'    => $nextImage(),
                     'address'       => "{$location}, {$district}",
                     'location'      => $location,
                     'monthly_rent'  => $rent,
@@ -81,17 +90,23 @@ class PropertySeeder extends Seeder
 
         /*
         |--------------------------------------------------------------------------
-        |   Generate remaining 108 properties via factory
+        |   Generate remaining properties via factory
         |--------------------------------------------------------------------------
         |
         */
-        $remaining = 8; //leftover apartments spared from initial owners
+        $remaining = 28; 
+
+        // Build status distribution matching $remaining count
+        $availableCount   = (int) round($remaining * 0.50); // ~50% available
+        $rentedCount      = (int) round($remaining * 0.25); // ~25% rented
+        $pendingCount     = (int) round($remaining * 0.125); // ~12.5% pending
+        $unavailableCount = $remaining - $availableCount - $rentedCount - $pendingCount;
 
         $statuses = array_merge(
-            array_fill(0, 4, Property::STATUS_AVAILABLE),
-            array_fill(0, 2, Property::STATUS_RENTED),
-            array_fill(0, 1, Property::STATUS_PENDING),
-            array_fill(0, 1, Property::STATUS_UNAVAILABLE)
+            array_fill(0, $availableCount, Property::STATUS_AVAILABLE),
+            array_fill(0, $rentedCount, Property::STATUS_RENTED),
+            array_fill(0, $pendingCount, Property::STATUS_PENDING),
+            array_fill(0, $unavailableCount, Property::STATUS_UNAVAILABLE)
         );
         
         shuffle($statuses);
@@ -100,8 +115,9 @@ class PropertySeeder extends Seeder
             $owner = $owners->random();
 
             $property = Property::factory()->make([
-                'owner_id' => $owner->id,
-                'status'   => $statuses[$i],
+                'owner_id'   => $owner->id,
+                'status'     => $statuses[$i],
+                'image_path' => $nextImage(),
             ]);
             $property->save();
 
