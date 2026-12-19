@@ -101,13 +101,13 @@
         @endif
     @else
         <p style="font-size:13px; color:#71829e; margin:0;">
-            No viewing has been scheduled. You may approve directly if the client waived viewing.
+            No viewing has been logged yet. Schedule a viewing (with the client or staff-only inspection) before approving.
         </p>
     @endif
 </div>
 
 {{-- Application info / decision outcome --}}
-<div class="card" style="padding:18px 20px;">
+<div class="card" style="margin-bottom:16px; padding:18px 20px;">
     <div style="font-size:15px; color:#151e32; margin-bottom:12px;">Application</div>
 
     <div style="font-size:11px; color:#71829e; text-transform:uppercase; font-weight:700;">Status</div>
@@ -143,7 +143,11 @@
 
         @if (!$canApprove)
             <p style="font-size:13px; color:#b45309; margin-bottom:12px;">
-                Viewing is currently <strong>{{ $viewing->status }}</strong>. Complete or cancel the viewing before approving.
+                @if (!$viewing)
+                    No viewing has been logged yet. Schedule and complete a viewing (with the client or staff-only inspection) before approving.
+                @else
+                    Viewing is currently <strong>{{ $viewing->status }}</strong>. Complete the viewing before approving.
+                @endif
             </p>
         @endif
 

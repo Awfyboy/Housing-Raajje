@@ -72,11 +72,10 @@ class ApplicationController extends Controller
             ? DB::table('viewing_feedback')->where('viewing_id', $viewing->id)->first()
             : null;
 
+        // Approval requires a completed viewing (with client or staff-only)
         $canApprove = $application->status === 'pending'
-            && (
-                !$viewing
-                || in_array($viewing->status, ['completed', 'cancelled'], true)
-            );
+            && $viewing
+            && $viewing->status === 'completed';
 
         return view('staff.applications.show', compact('application', 'viewing', 'feedback', 'canApprove'));
     }
@@ -98,8 +97,8 @@ class ApplicationController extends Controller
             ->orderByDesc('scheduled_at')
             ->first();
 
-        if ($viewing && in_array($viewing->status, ['scheduled', 'requested'], true)) {
-            return back()->with('error', 'Complete or cancel the viewing before approving.');
+        if (!$viewing || $viewing->status !== 'completed') {
+            return back()->with('error', 'A completed viewing is required before approving.');
         }
 
         // mark the application as approved and record who reviewed it
