@@ -130,6 +130,7 @@
                         <th>Property</th>
                         <th>Staff</th>
                         <th>Status</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -157,6 +158,11 @@
                                 <span class="status {{ $statusClass }}">
                                     <span class="status-dot"></span>{{ $appointment->status }}
                                 </span>
+                            </td>
+                            <td>
+                                @if (in_array($appointment->status, ['scheduled', 'confirmed']))
+                                    <a href="{{ route('receptionist.appointments.edit', $appointment) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

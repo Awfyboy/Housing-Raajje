@@ -166,6 +166,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/appointments', [ReceptionistAppointmentController::class, 'index'])->name('appointments.index');
         Route::get('/appointments/create', [ReceptionistAppointmentController::class, 'create'])->name('appointments.create');
         Route::post('/appointments', [ReceptionistAppointmentController::class, 'store'])->name('appointments.store');
+        Route::get('/appointments/{viewing}/edit', [ReceptionistAppointmentController::class, 'edit'])->name('appointments.edit');
+        Route::put('/appointments/{viewing}', [ReceptionistAppointmentController::class, 'update'])->name('appointments.update');
 
         //Client Management
         Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');

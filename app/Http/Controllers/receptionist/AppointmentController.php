@@ -141,6 +141,74 @@ class AppointmentController extends Controller
             ->with('status', 'Appointment scheduled for ' . $start->format('d M Y, h:i A') . '.');
     }
 
+    // show form for editing or rescheduling an appointment
+    public function edit(Viewing $viewing)
+    {
+        $this->authorizeAppointment($viewing);
+
+        return view('receptionist.appointments.edit', [
+            'viewing' => $viewing,
+            'staffMembers' => $this->branchStaff(auth()->user()->branch_id)->get()->sortBy('user.name'),
+        ]);
+    }
+
+    // update the staff member or time of an existing appointment
+    public function update(Request $request, Viewing $viewing)
+    {
+        $this->authorizeAppointment($viewing);
+
+        $data = $request->validate([
+            'staff_id' => ['required', 'integer'],
+            'scheduled_at' => ['required', 'date', 'after:now'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        // a staff member from another branch gets a 404
+        $staff = $this->branchStaff(auth()->user()->branch_id)->findOrFail($data['staff_id']);
+        $start = Carbon::parse($data['scheduled_at']);
+
+        // the appointment being edited is ignored so it doesn't clash with itself
+        if ($conflict = $this->findConflict($start, $staff, $viewing->application, $viewing->id)) {
+            return back()->withInput()->withErrors(['scheduled_at' => $conflict]);
+        }
+
+        $viewing->fill([
+            'staff_id' => $staff->id,
+            'scheduled_at' => $start,
+            'notes' => $data['notes'] ?? null,
+        ]);
+
+        // nothing changed, so nothing to save or log
+        if (! $viewing->isDirty()) {
+            return redirect()->route('receptionist.appointments.index')
+                ->with('status', 'No changes were made.');
+        }
+
+        // audit log
+        $labels = ['staff_id' => 'staff', 'scheduled_at' => 'date/time', 'notes' => 'notes'];
+        $changedFields = collect(array_keys($viewing->getDirty()))
+            ->map(fn ($field) => $labels[$field])
+            ->implode(', ');
+        
+        DB::transaction(function () use ($viewing, $changedFields) {
+            $viewing->save();
+
+            //Audit Log: appointment updated
+            AuditLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'UPDATE_APPOINTMENT',
+                'entity_type' => 'Viewing',
+                'entity_id' => $viewing->id,
+                'description' => "Updated appointment #{$viewing->id} for client {$viewing->application->client->full_name} at {$viewing->application->property->title} (changed: {$changedFields}).",
+                'ip_address' => request()->ip(),
+            ]);
+        });
+
+        return redirect()->route('receptionist.appointments.index')
+            ->with('status', 'Appointment updated.');
+
+    }
+
     private function branchApplications($branchId)
     {
         return Application::query()
@@ -182,5 +250,21 @@ class AppointmentController extends Controller
         }
 
         return null;
+    }
+
+    // an appointment can only be edited by a receptionist of the same branch as the property being viewed
+    private function authorizeAppointment(Viewing $viewing): void
+    {
+        $branchId = auth()->user()->branch_id;
+        $viewing->loadMissing(['application.client', 'application.property']);
+
+        // another branch (or a receptionist with no branch) gets a 404
+        abort_unless($branchId && (int) $viewing->application->property->branch_id === (int) $branchId, 404);
+
+        abort_unless(
+            in_array($viewing->status, [Viewing::STATUS_SCHEDULED, Viewing::STATUS_CONFIRMED]),
+            403,
+            'Only scheduled or confirmed appointments can be changed.'
+        );
     }
 }
