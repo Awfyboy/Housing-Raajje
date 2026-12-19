@@ -18,6 +18,7 @@ class Viewing extends Model
     protected $fillable = [
         'application_id',
         'scheduled_by',
+        'staff_id',
         'scheduled_at',
         'status',
         'notes',
@@ -38,6 +39,11 @@ class Viewing extends Model
     public function scheduler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'scheduled_by');
+    }
+
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class);
     }
 
     public function feedback(): HasOne
