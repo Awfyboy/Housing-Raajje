@@ -778,11 +778,11 @@
 
                         <li class="nav-item">
                             <a
-                                class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'maintenance' ? 'active' : '' }}"
-                                @if (trim($__env->yieldContent('activeNav')) === 'maintenance') aria-current="page" @endif
-                                href="{{ url('/owner/maintenance') }}"
+                                class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'inquiries' ? 'active' : '' }}"
+                                @if (trim($__env->yieldContent('activeNav')) === 'inquiries') aria-current="page" @endif
+                                href="{{ route('owner.inquiries.index') }}"
                             >
-                                Maintenance
+                                Inquiry
                             </a>
                         </li>
 

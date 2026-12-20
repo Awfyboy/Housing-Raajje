@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Receptionist;
 
+use App\Models\SupportTicket;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Client;
 use App\Models\Entity\Owner;
@@ -30,9 +31,18 @@ class DashboardController extends Controller
         $appointments = 0;
         $confirmedAppointments = 0;
 
-        // 4. Inquiries (wip)
-        $newInquiries = 0;
-        $pendingInquiries = 0;
+        // 4. Inquiries
+        $newInquiries = SupportTicket::where('branch_id', $branchId)
+            ->where('status', SupportTicket::STATUS_OPEN)
+            ->count();
+
+        $pendingInquiries = SupportTicket::where('branch_id', $branchId)
+            ->whereIn('status', [
+                SupportTicket::STATUS_OPEN,
+                SupportTicket::STATUS_IN_PROGRESS,
+                SupportTicket::STATUS_ESCALATED,
+            ])
+            ->count();
 
         return view('receptionist.dashboard', compact(
             'directoryContacts', 'totalClients', 'totalOwners',
