@@ -3,19 +3,24 @@
 namespace App\Models\Entity;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 class Viewing extends Model
 {
     public const STATUS_SCHEDULED = 'scheduled';
+
     public const STATUS_CONFIRMED = 'confirmed';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUS_MISSED = 'missed';
+
     // every appointment takes a fixed one hour slot
     public const DURATION_MINUTES = 60;
 
@@ -24,6 +29,7 @@ class Viewing extends Model
         'scheduled_by',
         'staff_id',
         'scheduled_at',
+        'completed_at',
         'status',
         'notes',
     ];
@@ -32,6 +38,7 @@ class Viewing extends Model
     {
         return [
             'scheduled_at' => 'datetime',
+            'completed_at' => 'datetime',
         ];
     }
 
@@ -56,7 +63,7 @@ class Viewing extends Model
     }
 
     // viewings that still take up a time slot don't block anyone
-     public function scopeActive(Builder $query): Builder
+    public function scopeActive(Builder $query): Builder
     {
         return $query->whereIn('status', [self::STATUS_SCHEDULED, self::STATUS_CONFIRMED]);
     }

@@ -689,11 +689,6 @@
                     Appointments
                 </a>
 
-                <a href="{{ url('/receptionist/viewings') }}"
-                   class="nav-link @if(request()->is('receptionist/viewings*')) active @endif">
-                    <span class="material-symbols-outlined">visibility</span>
-                    Viewings
-                </a>
             </div>
 
             <div class="nav-group">
