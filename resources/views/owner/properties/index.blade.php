@@ -53,13 +53,13 @@
 
         <a href="{{ route('owner.properties.index', ['status' => 'unavailable']) }}"
            class="btn btn-sm rounded-pill px-3 {{ $currentStatus === 'unavailable' ? $activeClass : $inactiveClass }}">
-            Unavailable / Maintenance
+            Unavailable
         </a>
     </div>
 
     <div class="row g-4">
         @forelse($properties as $property)
-            <div class="col-12 col-md-6 col-lg-4">>
+            <div class="col-12 col-md-6 col-lg-4">
                 <article class="hr-card h-100 d-flex flex-column p-0" style="overflow:hidden;">
                     <div style="height:180px; width:100%; overflow:hidden;">
                         <img src="{{ $property->image_url }}"
