@@ -28,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Receptionist\PropertyController as ReceptionistPropertyController;
+use App\Http\Controllers\Receptionist\AppointmentController as ReceptionistAppointmentController;
 use App\Http\Controllers\SupportTicketController;
 
 //Home
@@ -207,7 +208,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('receptionist')->name('receptionist.')->group(function () {
         Route::get('/dashboard', [ReceptionistDashboardController::class, 'index'])->name('dashboard');
 
-        // Branch support inbox
+        //Appointment Coordination
+        Route::get('/appointments', [ReceptionistAppointmentController::class, 'index'])->name('appointments.index');
+        Route::get('/appointments/create', [ReceptionistAppointmentController::class, 'create'])->name('appointments.create');
+        Route::post('/appointments', [ReceptionistAppointmentController::class, 'store'])->name('appointments.store');
+        Route::get('/appointments/{viewing}/edit', [ReceptionistAppointmentController::class, 'edit'])->name('appointments.edit');
+        Route::put('/appointments/{viewing}', [ReceptionistAppointmentController::class, 'update'])->name('appointments.update');
+        Route::patch('/appointments/{viewing}/cancel', [ReceptionistAppointmentController::class, 'cancel'])->name('appointments.cancel');
+      
+      // Branch support inbox
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
         Route::post('/inquiries/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('inquiries.reply');
