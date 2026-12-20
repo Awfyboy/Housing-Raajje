@@ -343,10 +343,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/support/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
     });
 
-    // Admin Dashboard
-    Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
     // Admin User Management Routes
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::post('/backups', [DatabaseBackupController::class, 'download'])->name('database-backup.download');
 
         // System-wide support tickets
