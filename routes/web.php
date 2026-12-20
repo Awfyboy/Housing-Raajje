@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
 use App\Http\Controllers\Staff\MaintenanceController as StaffMaintenanceController;
+use App\Http\Controllers\Staff\MessageController as StaffMessageController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Owner\MessageController as OwnerMessageController;
@@ -254,6 +255,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Payments
         Route::get('/payments', [\App\Http\Controllers\Staff\PaymentController::class, 'index'])->name('payments.index');
         Route::post('/payments/{payment}/mark-paid', [\App\Http\Controllers\Staff\PaymentController::class, 'markPaid'])->name('payments.mark-paid');
+
+        // Messages (read only oversight)
+        Route::get('/messages', [StaffMessageController::class, 'index'])->name('messages.index');
 
         // Support tickets assigned to staff
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
