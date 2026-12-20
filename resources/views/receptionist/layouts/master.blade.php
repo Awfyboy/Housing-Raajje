@@ -677,7 +677,7 @@
             <div class="nav-group">
                 <span class="nav-heading">Front Desk</span>
 
-                <a href="{{ url('/receptionist/inquiries') }}"
+                <a href="{{ route('receptionist.inquiries.index') }}"
                    class="nav-link @if(request()->is('receptionist/inquiries*')) active @endif">
                     <span class="material-symbols-outlined">contact_support</span>
                     Inquiries
@@ -718,15 +718,6 @@
                 </a>
             </div>
 
-            <div class="nav-group">
-                <span class="nav-heading">Support</span>
-
-                <a href="{{ url('/receptionist/support-requests') }}"
-                   class="nav-link @if(request()->is('receptionist/support-requests*')) active @endif">
-                    <span class="material-symbols-outlined">support</span>
-                    Support Requests
-                </a>
-            </div>
         </nav>
     </aside>
 
