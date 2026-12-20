@@ -641,7 +641,7 @@
                                 <h6 class="dropdown-header">Notifications</h6>
                             </li>
                             <li>
-                                <a class="dropdown-item" href="{{ url('/owner/viewings') }}">
+                                <a class="dropdown-item" href="{{ route('owner.viewings.index') }}">
                                     Upcoming property viewing
                                 </a>
                             </li>
@@ -750,7 +750,7 @@
                             <a
                                 class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'viewings' ? 'active' : '' }}"
                                 @if (trim($__env->yieldContent('activeNav')) === 'viewings') aria-current="page" @endif
-                                href="{{ url('/owner/viewings') }}"
+                                href="{{ route('owner.viewings.index') }}"
                             >
                                 Viewings
                             </a>
@@ -760,7 +760,7 @@
                             <a
                                 class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'leases' ? 'active' : '' }}"
                                 @if (trim($__env->yieldContent('activeNav')) === 'leases') aria-current="page" @endif
-                                href="{{ url('/owner/leases') }}"
+                                href="{{ route('owner.leases.index') }}"
                             >
                                 Leases
                             </a>
@@ -768,11 +768,11 @@
 
                         <li class="nav-item">
                             <a
-                                class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'finances' ? 'active' : '' }}"
-                                @if (trim($__env->yieldContent('activeNav')) === 'finances') aria-current="page" @endif
-                                href="{{ url('/owner/finances') }}"
+                                class="nav-link {{ in_array(trim($__env->yieldContent('activeNav')), ['finance', 'finances']) ? 'active' : '' }}"
+                                @if (in_array(trim($__env->yieldContent('activeNav')), ['finance', 'finances'])) aria-current="page" @endif
+                                href="{{ route('owner.finance.index') }}"
                             >
-                                Finances
+                                Finance
                             </a>
                         </li>
 
@@ -818,7 +818,6 @@
             <p class="mb-0">
                 &copy; {{ date('Y') }} Housing 4 Raajje
             </p>
-
         </div>
     </footer>
 

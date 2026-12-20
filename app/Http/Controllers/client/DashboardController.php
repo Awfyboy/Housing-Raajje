@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Application;
+use App\Models\Entity\Lease;
 use App\Models\Entity\Property;
 use App\Models\Entity\AuditLog;
 use Illuminate\Support\Facades\Auth;
@@ -54,15 +55,23 @@ class DashboardController extends Controller
                 ->get();
         }
 
-        // 2. Application & Viewing counts
+        // 2. Application & Viewing counts + Current Lease(s)
         $activeApplications = Application::where('client_id', $client->id)
             ->whereIn('status', ['pending', 'approved'])
             ->count();
-        $upcomingViewings = 0;  // (Placeholder for now)
-        $currentLease = null;   // (Placeholder for now)
+
+        $upcomingViewings = 0; // (Placeholder for now)
+
+        // Fetch active leases for the client
+        $activeLeases = Lease::with(['property', 'payments'])
+            ->where('client_id', $client->id)
+            ->where('status', Lease::STATUS_ACTIVE)
+            ->latest()
+            ->get();
+
+        $currentLease = $activeLeases->count() === 1 ? $activeLeases->first() : null;
 
         // 3. Recent activity (Audit Logs related to this client)
-        // (Placeholder — will populate once applications and viewing are established)
         $recentActivity = AuditLog::with('actor')
             ->where('entity_type', 'Client')
             ->where('entity_id', $client->id)
@@ -75,6 +84,7 @@ class DashboardController extends Controller
             'recommendedProperties',
             'activeApplications',
             'upcomingViewings',
+            'activeLeases',
             'currentLease',
             'recentActivity'
         ));
