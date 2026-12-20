@@ -9,13 +9,17 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
+use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
+use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
 use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
 use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
+use App\Http\Controllers\BranchManager\ClientOwnerController as BranchManagerClientOwnerController;
 use App\Http\Controllers\BranchManager\StaffController;
+use App\Http\Controllers\BranchManager\OperationsController as BranchManagerOperationsController;
 use App\Http\Controllers\BranchManager\PropertyController as BranchManagerPropertyController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
 use App\Http\Controllers\Client\PropertyController as ClientPropertyController;
@@ -23,13 +27,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Receptionist\PropertyController as ReceptionistPropertyController;
+use App\Http\Controllers\SupportTicketController;
 
 //Home
 Route::get('/', function () {
     if (Auth::check()) {
         return redirect()->route(Auth::user()->dashboardRoute());
     }
-    
+
     // Fetch 3 random available properties for guests
     $recommendedProperties = \App\Models\Entity\Property::where('status', \App\Models\Entity\Property::STATUS_AVAILABLE)
         ->inRandomOrder()
@@ -53,10 +58,10 @@ Route::middleware('guest')->group(function () {
     // PASSWORD RESET ROUTES
     Route::view('/forgot-password', 'auth.login')->name('password.request');
     Route::post('/forgot-password', [LoginController::class, 'sendResetLink'])->name('password.email');
-    
+
     Route::get('/reset-password/{token}', [LoginController::class, 'showResetForm'])->name('password.reset');
     Route::post('/reset-password', [LoginController::class, 'resetPassword'])->name('password.store');
-}); 
+});
 
 //Logout
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
@@ -95,7 +100,7 @@ Route::get('/email/verify/{id}/{hash}', function (Request $request) {
     }
 
     return redirect()->route('verification.notice')->with('verified_success', true);
-    
+
 })->middleware('signed')->name('verification.verify');
 
 //Authenticated/Protected Routes (only logged in AND verified users)
@@ -112,7 +117,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Client
     Route::prefix('client')->name('client.')->group(function () {
         Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
-        
+
         // Property market search
         Route::get('/properties', [ClientPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
@@ -121,46 +126,78 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/applications/{application}', [ClientPropertyController::class, 'showApplication'])->name('applications.show');
         Route::post('/properties/{property}/apply', [ClientPropertyController::class, 'apply'])->name('applications.store');
         Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
-        
+
+        // Inquiries and support tickets
+        Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
+        Route::get('/inquiries/create', [SupportTicketController::class, 'create'])->name('inquiries.create');
+        Route::post('/inquiries', [SupportTicketController::class, 'store'])->name('inquiries.store');
+        Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
+        Route::post('/inquiries/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('inquiries.reply');
+        Route::post('/inquiries/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('inquiries.reopen');
+
         // Dummy pages - use this as reference/ improve from it 
         //Route::view('/schedule', 'client.schedule.index')->name('schedule');
         //Route::view('/messages', 'client.messages.index')->name('messages');
         //Route::view('/applications', 'client.applications.index')->name('applications');
         //Route::view('/leases', 'client.leases.index')->name('leases');
-    }); 
+    });
 
     //Owner
     Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
-        
+
         // Property Management
-        Route::get('/properties', [\App\Http\Controllers\Staff\PropertyController::class, 'index'])->name('properties.index');
-        Route::get('/properties/{property}', [\App\Http\Controllers\Staff\PropertyController::class, 'show'])->name('properties.show');
+        Route::get('/properties', [StaffPropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [StaffPropertyController::class, 'show'])->name('properties.show');
         Route::get('/properties/create', [OwnerPropertyController::class, 'create'])->name('properties.create');
         Route::post('/properties', [OwnerPropertyController::class, 'store'])->name('properties.store');
         Route::get('/properties/{property}', [OwnerPropertyController::class, 'show'])->name('properties.show');
         Route::get('/properties/{property}/edit', [OwnerPropertyController::class, 'edit'])->name('properties.edit');
         Route::put('/properties/{property}', [OwnerPropertyController::class, 'update'])->name('properties.update');
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
+
+        // Inquiries and support tickets
+        Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
+        Route::get('/inquiries/create', [SupportTicketController::class, 'create'])->name('inquiries.create');
+        Route::post('/inquiries', [SupportTicketController::class, 'store'])->name('inquiries.store');
+        Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
+        Route::post('/inquiries/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('inquiries.reply');
+        Route::post('/inquiries/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('inquiries.reopen');
     });
-    
+
     //Staff
     Route::prefix('staff')->name('staff.')->group(function () {
-        Route::get('/dashboard', [\App\Http\Controllers\Staff\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
 
         // Property Management
-        Route::get('/properties', [\App\Http\Controllers\Staff\PropertyController::class, 'index'])->name('properties.index');
-        Route::get('/properties/{property}', [\App\Http\Controllers\Staff\PropertyController::class, 'show'])->name('properties.show');
-        
+        Route::get('/properties', [StaffPropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [StaffPropertyController::class, 'show'])->name('properties.show');
+
         // Registrations
-        Route::get('/property-registrations', [\App\Http\Controllers\Staff\PropertyController::class, 'registrations'])->name('properties.registrations');
-        Route::post('/properties/{property}/approve', [\App\Http\Controllers\Staff\PropertyController::class, 'approve'])->name('properties.approve');
-        Route::post('/properties/{property}/reject', [\App\Http\Controllers\Staff\PropertyController::class, 'reject'])->name('properties.reject');
+        Route::get('/property-registrations', [StaffPropertyController::class, 'registrations'])->name('properties.registrations');
+        Route::post('/properties/{property}/approve', [StaffPropertyController::class, 'approve'])->name('properties.approve');
+        Route::post('/properties/{property}/reject', [StaffPropertyController::class, 'reject'])->name('properties.reject');
+
+        // Support tickets assigned to staff
+        Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
+        Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
+        Route::post('/support/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('support.reply');
+        Route::post('/support/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('support.assign');
+        Route::post('/support/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('support.status');
+        Route::post('/support/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
     });
 
     //Receptionist
     Route::prefix('receptionist')->name('receptionist.')->group(function () {
         Route::get('/dashboard', [ReceptionistDashboardController::class, 'index'])->name('dashboard');
+
+        // Branch support inbox
+        Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
+        Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
+        Route::post('/inquiries/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('inquiries.reply');
+        Route::post('/inquiries/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('inquiries.assign');
+        Route::post('/inquiries/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('inquiries.status');
+        Route::post('/inquiries/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('inquiries.reopen');
 
         //Client Management
         Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');
@@ -194,7 +231,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/staff/{staff}/reactivate', [StaffController::class, 'reactivate'])->name('staff.reactivate');
 
         //Clients & Owners
-        Route::get('/clients-owners', [\App\Http\Controllers\BranchManager\ClientOwnerController::class, 'index'])->name('clients-owners.index');
+        Route::get('/clients-owners', [BranchManagerClientOwnerController::class, 'index'])->name('clients-owners.index');
 
         //Properties
         Route::get('/properties', [BranchManagerPropertyController::class, 'view'])->name('properties.index');
@@ -203,21 +240,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/property-registrations/{registration}', [BranchManagerPropertyController::class, 'showRegistration'])->name('properties.registrations.show');
 
         //Operations Oversight
-        Route::get('/applications', [\App\Http\Controllers\BranchManager\OperationsController::class, 'applications'])->name('operations.applications');
-        Route::get('/viewings', [\App\Http\Controllers\BranchManager\OperationsController::class, 'viewings'])->name('operations.viewings');
-        Route::get('/leases', [\App\Http\Controllers\BranchManager\OperationsController::class, 'leases'])->name('operations.leases');
-        Route::get('/payments', [\App\Http\Controllers\BranchManager\OperationsController::class, 'payments'])->name('operations.payments');
-        Route::get('/maintenance', [\App\Http\Controllers\BranchManager\OperationsController::class, 'maintenance'])->name('operations.maintenance');
-        Route::get('/reports', [\App\Http\Controllers\BranchManager\OperationsController::class, 'reports'])->name('operations.reports');
+        Route::get('/applications', [BranchManagerOperationsController::class, 'applications'])->name('operations.applications');
+        Route::get('/viewings', [BranchManagerOperationsController::class, 'viewings'])->name('operations.viewings');
+        Route::get('/leases', [BranchManagerOperationsController::class, 'leases'])->name('operations.leases');
+        Route::get('/payments', [BranchManagerOperationsController::class, 'payments'])->name('operations.payments');
+        Route::get('/maintenance', [BranchManagerOperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/reports', [BranchManagerOperationsController::class, 'reports'])->name('operations.reports');
 
-        //Support
-        Route::view('/support', 'branch-manager.operations.support')->name('support');
+        // Branch support tickets
+        Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
+        Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
+        Route::post('/support/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('support.reply');
+        Route::post('/support/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('support.assign');
+        Route::post('/support/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('support.status');
+        Route::post('/support/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
     });
 
     // Admin Dashboard
-    Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard'); 
+    Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
     // Admin User Management Routes
     Route::prefix('admin')->name('admin.')->group(function () {
+        // System-wide support tickets
+        Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
+        Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
+        Route::post('/support/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('support.reply');
+        Route::post('/support/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('support.assign');
+        Route::post('/support/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('support.status');
+        Route::post('/support/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
+
         //User Management Routes
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [AdminUserController::class, 'create'])->name('users.create');
@@ -227,7 +277,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
         Route::post('/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
-        Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');        
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         //Requests (Must go ABOVE the wildcard /users/{user} routes)
         Route::get('/requests', [AdminUserController::class, 'requests'])->name('users.requests');
 
@@ -244,11 +294,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
 
         // Property Management
-        Route::get('/properties',                     [PropertyController::class, 'index'])->name('properties.index');
-        Route::get('/properties/{property}',          [PropertyController::class, 'show'])->name('properties.show');
+        Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
         Route::post('/properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
-        Route::post('/properties/{property}/reject',  [PropertyController::class, 'reject'])->name('properties.reject');
-        Route::delete('/properties/{property}',       [PropertyController::class, 'destroy'])->name('properties.destroy');
+        Route::post('/properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
+        Route::delete('/properties/{property}', [PropertyController::class, 'destroy'])->name('properties.destroy');
 
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
