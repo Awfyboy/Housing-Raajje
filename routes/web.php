@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DatabaseBackupController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
@@ -15,7 +16,6 @@ use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
 use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
-use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
 use App\Http\Controllers\BranchManager\ClientOwnerController as BranchManagerClientOwnerController;
 use App\Http\Controllers\BranchManager\StaffController;
@@ -29,6 +29,9 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Receptionist\PropertyController as ReceptionistPropertyController;
 use App\Http\Controllers\Receptionist\AppointmentController as ReceptionistAppointmentController;
 use App\Http\Controllers\SupportTicketController;
+use App\Http\Controllers\Client\ScheduleController as ClientScheduleController;
+use App\Http\Controllers\Owner\ViewingController as OwnerViewingController;
+use App\Http\Controllers\Staff\ViewingController as StaffViewingController;
 
 //Home
 Route::get('/', function () {
@@ -118,16 +121,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Client
     Route::prefix('client')->name('client.')->group(function () {
         Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/schedule', [ClientScheduleController::class, 'index'])->name('schedule.index');
 
         // Property market search
         Route::get('/properties', [ClientPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
-      
+
         // Applications
         Route::get('/applications', [ClientPropertyController::class, 'myApplications'])->name('applications.index');
         Route::get('/applications/{application}', [ClientPropertyController::class, 'showApplication'])->name('applications.show');
         Route::post('/properties/{property}/apply', [ClientPropertyController::class, 'apply'])->name('applications.store');
         Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
+        Route::post('/applications/{application}/viewings', [ClientScheduleController::class, 'store'])->name('applications.viewings.store');
 
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
@@ -138,7 +143,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/inquiries/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('inquiries.reopen');
 
         // Dummy pages - use this as reference/ improve from it 
-        //Route::view('/schedule', 'client.schedule.index')->name('schedule');
         //Route::view('/messages', 'client.messages.index')->name('messages');
         //Route::view('/applications', 'client.applications.index')->name('applications');
         //Route::view('/leases', 'client.leases.index')->name('leases');
@@ -147,6 +151,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Owner
     Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/viewings', [OwnerViewingController::class, 'index'])->name('viewings.index');
 
         // Property Management
         Route::get('/properties', [OwnerPropertyController::class, 'index'])->name('properties.index');
@@ -169,6 +174,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Staff
     Route::prefix('staff')->name('staff.')->group(function () {
         Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/viewings', [StaffViewingController::class, 'index'])->name('viewings.index');
+        Route::post('/viewings/{viewing}/complete', [StaffViewingController::class, 'complete'])->name('viewings.complete');
+        Route::get('/viewings/{viewing}/feedback', [StaffViewingController::class, 'showFeedback'])->name('viewings.feedback.show');
+        Route::post('/viewings/{viewing}/feedback', [StaffViewingController::class, 'saveFeedback'])->name('viewings.feedback');
 
         // Property Management
         Route::get('/properties', [StaffPropertyController::class, 'index'])->name('properties.index');
@@ -178,7 +187,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/property-registrations', [StaffPropertyController::class, 'registrations'])->name('properties.registrations');
         Route::post('/properties/{property}/approve', [StaffPropertyController::class, 'approve'])->name('properties.approve');
         Route::post('/properties/{property}/reject', [StaffPropertyController::class, 'reject'])->name('properties.reject');
-        
+
         // Property Matching
         Route::get('/property-matching', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'index'])->name('property-matching.index');
         Route::post('/property-matching/{client}/confirm', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'confirm'])->name('property-matching.confirm');
@@ -214,7 +223,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/appointments/{viewing}/edit', [ReceptionistAppointmentController::class, 'edit'])->name('appointments.edit');
         Route::put('/appointments/{viewing}', [ReceptionistAppointmentController::class, 'update'])->name('appointments.update');
         Route::patch('/appointments/{viewing}/cancel', [ReceptionistAppointmentController::class, 'cancel'])->name('appointments.cancel');
-      
+
       // Branch support inbox
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
@@ -281,11 +290,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/support/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
     });
 
-
     // Admin Dashboard
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
     // Admin User Management Routes
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::post('/backups', [DatabaseBackupController::class, 'download'])->name('database-backup.download');
+
         // System-wide support tickets
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
         Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
@@ -333,7 +343,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/leases', [\App\Http\Controllers\Admin\OperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [\App\Http\Controllers\Admin\OperationsController::class, 'payments'])->name('operations.payments');
         Route::get('/maintenance', [\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
-        
+
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });

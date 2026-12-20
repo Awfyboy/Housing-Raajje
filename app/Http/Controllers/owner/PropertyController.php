@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Owner;
 
+use App\Enums\BranchLocations;
 use App\Http\Controllers\Controller;
+use App\Models\Entity\AuditLog;
+use App\Models\Entity\Branch;
 use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
-use App\Models\Entity\Branch;
-use App\Models\Entity\AuditLog; // Added for Audit Logging
+use App\Models\Entity\Viewing;
+use App\Models\Entity\ViewingFeedback;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class PropertyController extends Controller
 {
@@ -18,7 +22,7 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
-        if (!$owner) {
+        if (! $owner) {
             abort(403, 'negative on Owner profile.');
         }
 
@@ -39,11 +43,13 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
-        if (!$owner) {
+        if (! $owner) {
             abort(403, 'You do not have an Owner profile.');
         }
 
-        return view('owner.properties.create');
+        $locations = BranchLocations::cases();
+
+        return view('owner.properties.create', compact('locations'));
     }
 
     // Handle the form submission
@@ -51,7 +57,7 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
-        if (!$owner) {
+        if (! $owner) {
             abort(403, 'You do not have an Owner profile.');
         }
 
@@ -62,39 +68,25 @@ class PropertyController extends Controller
             'bedrooms' => 'required|integer|min:1',
             'bathrooms' => 'nullable|integer|min:1',
             'address' => 'required|string|max:255',
-            'location' => 'required|string|max:255',
+            'location' => ['required', Rule::enum(BranchLocations::class), Rule::exists('branches', 'location')],
             'monthly_rent' => 'required|numeric|min:0',
             'image' => 'nullable|image|max:2048',
         ]);
 
-        // --- AUTOMATIC BRANCH MATCHING ---
-        $locationString = strtolower($data['location']);
-        
-        $branch = Branch::where(function($query) use ($locationString) {
-            if (str_contains($locationString, 'male') || str_contains($locationString, 'malé')) {
-                $query->where('name', 'like', '%Malé%');
-            } elseif (str_contains($locationString, 'hulhumale') || str_contains($locationString, 'hulhumalé')) {
-                $query->where('name', 'like', '%Hulhumalé%');
-            } elseif (str_contains($locationString, 'villingili')) {
-                $query->where('name', 'like', '%Villingili%');
-            }
-        })->first();
-
-        if (!$branch) {
-            $branch = Branch::where('name', 'like', '%Malé%')->first() ?? Branch::first();
-        }
+        $branchLocation = BranchLocations::from($data['location']);
+        $branch = Branch::where('location', $branchLocation->value)->firstOrFail();
 
         // --- IMAGE UPLOAD ---
         $imagePath = null;
         if ($request->hasFile('image')) {
             $file = $request->file('image');
-            $filename = 'property_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $filename = 'property_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             $destDir = public_path('images/properties');
-            if (!is_dir($destDir)) {
+            if (! is_dir($destDir)) {
                 mkdir($destDir, 0755, true);
             }
             $file->move($destDir, $filename);
-            $imagePath = 'images/properties/' . $filename;
+            $imagePath = 'images/properties/'.$filename;
         }
 
         try {
@@ -111,7 +103,7 @@ class PropertyController extends Controller
                 'bedrooms' => $data['bedrooms'],
                 'bathrooms' => $data['bathrooms'] ?? null,
                 'address' => $data['address'],
-                'location' => $data['location'],
+                'location' => $branchLocation->label(),
                 'monthly_rent' => $data['monthly_rent'],
                 'status' => Property::STATUS_PENDING,
             ]);
@@ -141,7 +133,8 @@ class PropertyController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->with('error', 'Something went wrong: ' . $e->getMessage());
+
+            return back()->withInput()->with('error', 'Something went wrong: '.$e->getMessage());
         }
     }
 
@@ -150,13 +143,55 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
-        if (!$owner || $property->owner_id !== $owner->id) {
+        if (! $owner || $property->owner_id !== $owner->id) {
             abort(403, 'Unauthorized action.');
         }
 
-        $property->load('registrations');
+        $property->load(['registrations', 'branch']);
 
-        return view('owner.properties.show', compact('property'));
+        $completedViewings = Viewing::query()
+            ->where('status', Viewing::STATUS_COMPLETED)
+            ->whereNotNull('staff_id')
+            ->whereHas('application', fn ($query) => $query->where('property_id', $property->id));
+
+        $totalViewings = (clone $completedViewings)->count();
+
+        $reasonCounts = ViewingFeedback::query()
+            ->where('interested', false)
+            ->whereNotNull('reason_category')
+            ->whereHas('viewing', function ($query) use ($property): void {
+                $query->where('status', Viewing::STATUS_COMPLETED)
+                    ->whereNotNull('staff_id')
+                    ->whereHas('application', fn ($applicationQuery) => $applicationQuery->where('property_id', $property->id));
+            })
+            ->selectRaw('reason_category, COUNT(*) as total')
+            ->groupBy('reason_category')
+            ->pluck('total', 'reason_category');
+
+        $viewingReasonStats = collect(ViewingFeedback::REJECTION_REASONS)
+            ->map(function (string $label, string $reason) use ($reasonCounts, $totalViewings): array {
+                $count = (int) $reasonCounts->get($reason, 0);
+
+                return [
+                    'label' => $label,
+                    'count' => $count,
+                    'percentage' => $totalViewings > 0 ? round(($count / $totalViewings) * 100, 1) : 0,
+                ];
+            })
+            ->filter(fn (array $stat): bool => $stat['count'] > 0)
+            ->values();
+
+        $viewingTimeline = (clone $completedViewings)
+            ->with(['feedback'])
+            ->orderByRaw('COALESCE(completed_at, scheduled_at) DESC')
+            ->paginate(10, ['*'], 'viewings_page');
+
+        return view('owner.properties.show', compact(
+            'property',
+            'totalViewings',
+            'viewingReasonStats',
+            'viewingTimeline'
+        ));
     }
 
     // Show the edit form for rejected/pending properties
@@ -164,11 +199,14 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
-        if (!$owner || $property->owner_id !== $owner->id) {
+        if (! $owner || $property->owner_id !== $owner->id) {
             abort(403, 'Unauthorized action.');
         }
 
-        return view('owner.properties.edit', compact('property'));
+        $property->loadMissing('branch');
+        $locations = BranchLocations::cases();
+
+        return view('owner.properties.edit', compact('property', 'locations'));
     }
 
     // Handle the edit form submission
@@ -176,7 +214,7 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
-        if (!$owner || $property->owner_id !== $owner->id) {
+        if (! $owner || $property->owner_id !== $owner->id) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -187,34 +225,25 @@ class PropertyController extends Controller
             'bedrooms' => 'required|integer|min:1',
             'bathrooms' => 'nullable|integer|min:1',
             'address' => 'required|string|max:255',
-            'location' => 'required|string|max:255',
+            'location' => ['required', Rule::enum(BranchLocations::class), Rule::exists('branches', 'location')],
             'monthly_rent' => 'required|numeric|min:0',
             'image' => 'nullable|image|max:2048',
         ]);
 
-        // Re-run the branch matching
-        $locationString = strtolower($data['location']);
-        $branch = Branch::where(function($query) use ($locationString) {
-            if (str_contains($locationString, 'male') || str_contains($locationString, 'malé')) {
-                $query->where('name', 'like', '%Malé%');
-            } elseif (str_contains($locationString, 'hulhumale') || str_contains($locationString, 'hulhumalé')) {
-                $query->where('name', 'like', '%Hulhumalé%');
-            } elseif (str_contains($locationString, 'villingili')) {
-                $query->where('name', 'like', '%Villingili%');
-            }
-        })->first() ?? Branch::where('name', 'like', '%Malé%')->first() ?? Branch::first();
+        $branchLocation = BranchLocations::from($data['location']);
+        $branch = Branch::where('location', $branchLocation->value)->firstOrFail();
 
         // --- IMAGE UPLOAD (only if a new file is provided) ---
         $imagePath = $property->image_path;
         if ($request->hasFile('image')) {
             $file = $request->file('image');
-            $filename = 'property_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $filename = 'property_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             $destDir = public_path('images/properties');
-            if (!is_dir($destDir)) {
+            if (! is_dir($destDir)) {
                 mkdir($destDir, 0755, true);
             }
             $file->move($destDir, $filename);
-            $imagePath = 'images/properties/' . $filename;
+            $imagePath = 'images/properties/'.$filename;
         }
 
         try {
@@ -230,7 +259,7 @@ class PropertyController extends Controller
                 'bedrooms' => $data['bedrooms'],
                 'bathrooms' => $data['bathrooms'] ?? null,
                 'address' => $data['address'],
-                'location' => $data['location'],
+                'location' => $branchLocation->label(),
                 'monthly_rent' => $data['monthly_rent'],
                 'status' => Property::STATUS_PENDING, // Reset to pending
             ]);
@@ -264,7 +293,8 @@ class PropertyController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->with('error', 'Something went wrong: ' . $e->getMessage());
+
+            return back()->withInput()->with('error', 'Something went wrong: '.$e->getMessage());
         }
     }
 
@@ -273,7 +303,7 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
-        if (!$owner || $property->owner_id !== $owner->id) {
+        if (! $owner || $property->owner_id !== $owner->id) {
             abort(403, 'Unauthorized action.');
         }
 

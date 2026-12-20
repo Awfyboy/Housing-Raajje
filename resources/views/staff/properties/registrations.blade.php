@@ -53,7 +53,7 @@
                         </td>
                         <td style="padding: 0.6rem 0.75rem;">
                             <div style="display: flex; gap: 0.4rem;">
-                                <a href="{{ route('staff.properties.show', $registration->property) }}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 10px;">
+                                <a href="{{ route('staff.properties.show', ['property' => $registration->property, 'from' => 'registrations']) }}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 10px;">
                                     Review
                                 </a>
                             </div>

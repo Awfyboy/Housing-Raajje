@@ -736,11 +736,13 @@
                     Audit Logs
                 </a>
 
-                <a href="{{ url('/admin/backups') }}"
-                   class="nav-link @if(request()->is('admin/backups*')) active @endif">
-                    <span class="material-symbols-outlined">cloud_sync</span>
-                    Backups
-                </a>
+                <form action="{{ route('admin.database-backup.download') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <span class="material-symbols-outlined">download</span>
+                        Download Database Backup
+                    </button>
+                </form>
             </div>
         </nav>
     </aside>

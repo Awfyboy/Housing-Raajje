@@ -3,17 +3,17 @@
 namespace App\Http\Controllers\Receptionist;
 
 use App\Http\Controllers\Controller;
-use App\Models\Entity\Staff;
-use App\Models\Entity\Viewing;
 use App\Models\Entity\Application;
 use App\Models\Entity\AuditLog;
+use App\Models\Entity\Staff;
+use App\Models\Entity\Viewing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class AppointmentController extends Controller
 {
-    public function index (Request $request)
+    public function index(Request $request)
     {
         $branchId = auth()->user()->branch_id;
 
@@ -24,14 +24,17 @@ class AppointmentController extends Controller
                 fn ($q) => $q->whereHas('application.property', fn ($p) => $p->where('branch_id', $branchId)),
                 fn ($q) => $q->whereRaw('1 = 0'))
             // filter by a single day
-            ->when($request->input('date'), fn ($q, $date) =>
-                $q->whereDate('scheduled_at', $date))
+            ->when($request->input('date'), fn ($q, $date) => $q->whereDate('scheduled_at', $date))
             // filter by the staff member attending
-            ->when($request->input('staff'), fn ($q, $staffId) =>
-                $q->where('staff_id', $staffId))
+            ->when($request->filled('staff'), function ($query) use ($request) {
+                if ($request->input('staff') === 'unassigned') {
+                    return $query->whereNull('staff_id');
+                }
+
+                return $query->where('staff_id', $request->input('staff'));
+            })
             // filter by viewing status
-            ->when($request->input('status'), fn ($q, $status) =>
-                $q->where('status', $status))
+            ->when($request->input('status'), fn ($q, $status) => $q->where('status', $status))
             // latest appointments first
             ->orderBy('scheduled_at', 'desc')
             ->paginate(10)
@@ -69,7 +72,7 @@ class AppointmentController extends Controller
                 $note = ucfirst(str_replace('_', ' ', $staff->employment_status));
             } elseif ($busy) {
                 $state = 'busy';
-                $note = $busy->scheduled_at->format('h:i A') . ' · ' . $busy->application->property->title;
+                $note = $busy->scheduled_at->format('h:i A').' · '.$busy->application->property->title;
             } else {
                 $state = 'available';
                 $note = null;
@@ -120,11 +123,11 @@ class AppointmentController extends Controller
                 'scheduled_by' => auth()->id(),
                 'staff_id' => $staff->id,
                 'scheduled_at' => $start,
-                'status' => Viewing::STATUS_SCHEDULED,
+                'status' => Viewing::STATUS_CONFIRMED,
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            //Audit Log: appointment scheduled
+            // Audit Log: appointment scheduled
             AuditLog::create([
                 'actor_id' => auth()->id(),
                 'action' => 'CREATE_APPOINTMENT',
@@ -138,7 +141,7 @@ class AppointmentController extends Controller
         });
 
         return redirect()->route('receptionist.appointments.index')
-            ->with('status', 'Appointment scheduled for ' . $start->format('d M Y, h:i A') . '.');
+            ->with('status', 'Appointment scheduled for '.$start->format('d M Y, h:i A').'.');
     }
 
     // show form for editing or rescheduling an appointment
@@ -176,6 +179,7 @@ class AppointmentController extends Controller
             'staff_id' => $staff->id,
             'scheduled_at' => $start,
             'notes' => $data['notes'] ?? null,
+            'status' => Viewing::STATUS_CONFIRMED,
         ]);
 
         // nothing changed, so nothing to save or log
@@ -185,15 +189,20 @@ class AppointmentController extends Controller
         }
 
         // audit log
-        $labels = ['staff_id' => 'staff', 'scheduled_at' => 'date/time', 'notes' => 'notes'];
+        $labels = [
+            'staff_id' => 'staff',
+            'scheduled_at' => 'date/time',
+            'notes' => 'notes',
+            'status' => 'status',
+        ];
         $changedFields = collect(array_keys($viewing->getDirty()))
             ->map(fn ($field) => $labels[$field])
             ->implode(', ');
-        
+
         DB::transaction(function () use ($viewing, $changedFields) {
             $viewing->save();
 
-            //Audit Log: appointment updated
+            // Audit Log: appointment updated
             AuditLog::create([
                 'actor_id' => auth()->id(),
                 'action' => 'UPDATE_APPOINTMENT',
@@ -217,7 +226,7 @@ class AppointmentController extends Controller
         DB::transaction(function () use ($viewing) {
             $viewing->update(['status' => Viewing::STATUS_CANCELLED]);
 
-            //Audit Log: appointment cancelled
+            // Audit Log: appointment cancelled
             AuditLog::create([
                 'actor_id' => auth()->id(),
                 'action' => 'CANCEL_APPOINTMENT',
@@ -236,7 +245,11 @@ class AppointmentController extends Controller
     {
         return Application::query()
             ->with(['client', 'property'])
-            ->whereIn('status', [Application::STATUS_PENDING, Application::STATUS_UNDER_REVIEW])
+            ->whereIn('status', [
+                Application::STATUS_PENDING,
+                Application::STATUS_UNDER_REVIEW,
+                Application::STATUS_APPROVED,
+            ])
             ->when($branchId,
                 fn ($q) => $q->whereHas('property', fn ($p) => $p->where('branch_id', $branchId)),
                 fn ($q) => $q->whereRaw('1 = 0'));

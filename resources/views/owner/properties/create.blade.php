@@ -44,8 +44,15 @@
                 </div>
                 <div class="col-12 col-md-6">
                     <label class="form-label fw-bold small">Location / Island</label>
-                    <input type="text" name="location" class="form-control" value="{{ old('location') }}" placeholder="e.g. Malé, Hulhumalé, Villingili" required>
-                    <div class="form-text small text-muted-custom mt-1">The system will automatically assign the nearest branch.</div>
+                    <select name="location" class="form-select" required>
+                        <option value="">Select a location</option>
+                        @foreach ($locations as $location)
+                            <option value="{{ $location->value }}" @selected(old('location') === $location->value)>
+                                {{ $location->label() }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <div class="form-text small text-muted-custom mt-1">The property will be assigned to its matching branch.</div>
                     @error('location') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
 

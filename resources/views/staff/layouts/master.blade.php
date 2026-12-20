@@ -715,7 +715,7 @@
             <div class="nav-group">
                 <span class="nav-heading">Rental Operations</span>
 
-                <a href="{{ url('/staff/viewings') }}"
+                <a href="{{ route('staff.viewings.index') }}"
                    class="nav-link @if(request()->is('staff/viewings*')) active @endif">
                     <span class="material-symbols-outlined">calendar_today</span>
                     Viewings
