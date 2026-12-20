@@ -63,5 +63,20 @@
             </div>
         @endforelse
     </div>
+
+    <form method="POST" action="{{ route('client.messages.store', $application) }}" class="mt-4">
+        @csrf
+
+        <label for="body" class="form-label fw-bold small">Your message</label>
+        <textarea id="body" name="body" rows="3" maxlength="2000" required
+                  class="form-control @error('body') is-invalid @enderror"
+                  placeholder="Write a message to {{ $application->property->owner->user->name }}">{{ old('body') }}</textarea>
+
+        @error('body')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+
+        <button type="submit" class="btn btn-hr mt-3">Send message</button>
+    </form>
 </div>
 @endsection

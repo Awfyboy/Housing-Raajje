@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Application;
+use App\Models\Entity\Message;
+use Illuminate\Http\Request;
 
 class MessageController extends Controller
 {
@@ -52,5 +54,29 @@ class MessageController extends Controller
             ->update(['read_at' => now()]);
 
         return view('client.messages.show', compact('application', 'messages'));
+    }
+
+    public function store(Request $request, Application $application)
+    {
+        $user = auth()->user();
+
+        // only the client who applied and the property's owner can post in this thread
+        abort_unless($application->hasParticipant($user), 403, 'You are not part of this conversation.');
+
+        $data = $request->validate(
+            ['body' => ['required', 'string', 'max:2000']],
+            [],
+            ['body' => 'message']
+        );
+
+        Message::create([
+            'sender_id' => $user->id,
+            'receiver_id' => $application->otherParticipantId($user),
+            'application_id' => $application->id,
+            'lease_id' => $application->lease?->id,
+            'body' => $data['body'],
+        ]);
+
+        return redirect()->route('client.messages.show', $application);
     }
 }

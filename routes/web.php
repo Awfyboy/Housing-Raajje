@@ -141,6 +141,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Messages
         Route::get('/messages', [ClientMessageController::class, 'index'])->name('messages.index');
         Route::get('/messages/{application}', [ClientMessageController::class, 'show'])->name('messages.show');
+        Route::post('/messages/{application}', [ClientMessageController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('messages.store');
 
         // Dummy pages - use this as reference/ improve from it 
         //Route::view('/schedule', 'client.schedule.index')->name('schedule');
