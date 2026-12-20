@@ -359,7 +359,7 @@ class SupportTicketController extends Controller
             UserRoles::ADMIN => 'admin.support',
             UserRoles::BRANCH_MANAGER => 'branch-manager.support',
             UserRoles::STAFF => 'staff.support',
-            UserRoles::RECEPTIONIST => 'receptionist.support',
+            UserRoles::RECEPTIONIST => 'receptionist.inquiries',
             UserRoles::PROPERTY_OWNER => 'owner.inquiries',
             UserRoles::CLIENT => 'client.inquiries',
         };

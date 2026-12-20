@@ -42,13 +42,13 @@ class SupportTicketTest extends TestCase
         ]);
 
         $this->actingAs($receptionist)
-            ->get(route('receptionist.support.index'))
+            ->get(route('receptionist.inquiries.index'))
             ->assertOk()
             ->assertSee($ticket->subject);
 
-        $this->post(route('receptionist.support.assign', $ticket), [
+        $this->post(route('receptionist.inquiries.assign', $ticket), [
             'assigned_to' => $staff->id,
-        ])->assertRedirect(route('receptionist.support.show', $ticket));
+        ])->assertRedirect(route('receptionist.inquiries.show', $ticket));
 
         $ticket->refresh();
         $this->assertSame($staff->id, $ticket->assigned_to);
@@ -109,7 +109,7 @@ class SupportTicketTest extends TestCase
         $ticket = $this->createTicket($client, $otherBranch);
 
         $this->actingAs($receptionist)
-            ->get(route('receptionist.support.show', $ticket))
+            ->get(route('receptionist.inquiries.show', $ticket))
             ->assertNotFound();
     }
 
@@ -123,7 +123,7 @@ class SupportTicketTest extends TestCase
         $ticket = $this->createTicket($client, $branch);
 
         $this->actingAs($receptionist)
-            ->post(route('receptionist.support.assign', $ticket), [
+            ->post(route('receptionist.inquiries.assign', $ticket), [
                 'assigned_to' => $otherBranchStaff->id,
             ])
             ->assertSessionHasErrors('assigned_to');

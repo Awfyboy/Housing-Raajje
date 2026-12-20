@@ -718,15 +718,6 @@
                 </a>
             </div>
 
-            <div class="nav-group">
-                <span class="nav-heading">Support</span>
-
-                <a href="{{ url('/receptionist/support-requests') }}"
-                   class="nav-link @if(request()->is('receptionist/support-requests*')) active @endif">
-                    <span class="material-symbols-outlined">support</span>
-                    Support Requests
-                </a>
-            </div>
         </nav>
     </aside>
 

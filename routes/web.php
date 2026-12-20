@@ -193,12 +193,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Branch support inbox
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
-        Route::get('/support-requests', [SupportTicketController::class, 'index'])->name('support.index');
-        Route::get('/support-requests/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
-        Route::post('/support-requests/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('support.reply');
-        Route::post('/support-requests/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('support.assign');
-        Route::post('/support-requests/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('support.status');
-        Route::post('/support-requests/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
+        Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
+        Route::post('/inquiries/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('inquiries.reply');
+        Route::post('/inquiries/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('inquiries.assign');
+        Route::post('/inquiries/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('inquiries.status');
+        Route::post('/inquiries/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('inquiries.reopen');
 
         //Client Management
         Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');
