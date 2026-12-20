@@ -175,12 +175,176 @@
 
     {{-- MAINTENANCE --}}
     @case('maintenance')
-        <div class="card">
-            <div class="card-heading"><h2 class="card-title">Maintenance Request</h2></div>
-            <div style="padding: 16px 18px; color: #71829e; font-size: 13px;">
-                Maintenance detail view will be rendered here once the module is built.
+        @php $maintenance = $record; @endphp
+
+        {{-- Request overview --}}
+        <div class="card" style="margin-bottom:16px; padding:18px 20px;">
+            <div style="font-size:15px; color:var(--text-primary); margin-bottom:12px;">Request Overview</div>
+
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Status</div>
+            <div style="margin:4px 0 14px;">
+                @php
+                    $statusClass = match ($maintenance->status) {
+                        'open'     => 'status-warning',
+                        'resolved' => 'status-success',
+                        default    => 'status-neutral',
+                    };
+                @endphp
+                <span class="status {{ $statusClass }}">
+                    <span class="status-dot"></span>{{ $maintenance->status }}
+                </span>
             </div>
+
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Priority</div>
+            <div style="margin:4px 0 14px;">
+                @php
+                    $priorityClass = match ($maintenance->priority) {
+                        'urgent' => 'status-danger',
+                        'high'   => 'status-warning',
+                        'medium' => 'status-neutral',
+                        'low'    => 'status-success',
+                        default  => 'status-neutral',
+                    };
+                @endphp
+                <span class="status {{ $priorityClass }}">
+                    <span class="status-dot"></span>{{ $maintenance->priority }}
+                </span>
+            </div>
+
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Reported</div>
+            <div style="font-size:13px; color:var(--text-primary); margin:4px 0 14px;">
+                {{ optional($maintenance->reported_at)->format('d M Y, H:i') ?? '—' }}
+                @if ($maintenance->reporter)
+                    · by {{ $maintenance->reporter->name }}
+                @endif
+            </div>
+
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Description</div>
+            <div style="font-size:13px; color:var(--text-body); margin-top:4px; line-height:1.6; white-space:pre-wrap;">
+                {{ $maintenance->description ?: 'No description provided.' }}
+            </div>
+
+            @if ($maintenance->status === 'resolved')
+                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif; margin-top:14px;">Resolution</div>
+                <div style="font-size:13px; color:var(--text-body); margin-top:4px; line-height:1.6; white-space:pre-wrap;">
+                    {{ $maintenance->resolution_notes ?? 'No notes provided.' }}
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">
+                    Resolved {{ optional($maintenance->resolved_at)->format('d M Y, H:i') }}
+                </div>
+            @endif
         </div>
+
+        {{-- Property Details --}}
+        @if ($maintenance->property)
+            <div class="card" style="margin-bottom:16px; padding:18px 20px;">
+                <div style="font-size:15px; color:var(--text-primary); margin-bottom:12px;">Property Details</div>
+
+                <div style="font-size:13px; color:var(--text-primary); margin-bottom:14px;">
+                    {{ $maintenance->property->title }}
+                </div>
+
+                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Branch</div>
+                <div style="font-size:13px; color:var(--text-primary); margin:2px 0 12px;">
+                    {{ $maintenance->property->branch?->name ?? 'Unassigned' }}
+                </div>
+
+                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Address</div>
+                <div style="font-size:13px; color:var(--text-primary); margin:2px 0 12px;">{{ $maintenance->property->address ?? '—' }}</div>
+
+                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Location</div>
+                <div style="font-size:13px; color:var(--text-primary); margin:2px 0 12px;">{{ $maintenance->property->location ?? '—' }}</div>
+
+                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Monthly Rent</div>
+                <div style="font-size:13px; color:var(--text-primary); margin:2px 0 0;">MVR {{ number_format((float) $maintenance->property->monthly_rent, 2) }}</div>
+            </div>
+        @endif
+
+        {{-- Owner Information --}}
+        @if ($maintenance->property?->owner)
+            <div class="card" style="margin-bottom:16px; padding:18px 20px;">
+                <div style="font-size:15px; color:var(--text-primary); margin-bottom:12px;">Owner Information</div>
+
+                <div style="font-size:13px; color:var(--text-primary); line-height:1.8;">
+                    <div>{{ $maintenance->property->owner->user->name ?? 'Unknown Owner' }}</div>
+                    <div>{{ $maintenance->property->owner->user->email ?? '' }}</div>
+                    @if ($maintenance->property->owner->user->phone)
+                        <div>{{ $maintenance->property->owner->user->phone }}</div>
+                    @endif
+                </div>
+
+                <div style="margin-top:16px;">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">National ID</div>
+                    <div style="font-size:13px; color:var(--text-primary); margin:2px 0 12px;">{{ $maintenance->property->owner->national_id ?? '—' }}</div>
+
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Address</div>
+                    <div style="font-size:13px; color:var(--text-primary); margin:2px 0 0;">{{ $maintenance->property->owner->address ?? '—' }}</div>
+                </div>
+            </div>
+        @endif
+
+        {{-- Assignment --}}
+        <div class="card" style="margin-bottom:16px; padding:18px 20px;">
+            <div style="font-size:15px; color:var(--text-primary); margin-bottom:12px;">Assignment</div>
+
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Assigned Staff</div>
+            @if ($maintenance->assignedStaff)
+                <div style="font-size:13px; color:var(--text-primary); margin:2px 0 2px;">
+                    {{ $maintenance->assignedStaff->user->name ?? '—' }}
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">
+                    {{ $maintenance->assignedStaff->employee_number }}
+                </div>
+            @else
+                <div style="font-size:13px; color:var(--text-muted); margin:2px 0 12px;">Unassigned</div>
+            @endif
+
+            @if ($maintenance->lease)
+                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-family:'Manrope',sans-serif;">Linked Lease</div>
+                <div style="font-size:13px; color:var(--text-primary); margin:2px 0 2px;">
+                    {{ $maintenance->lease->lease_number }}
+                </div>
+                <div style="font-size:11px; color:var(--text-muted);">
+                    Tenant: {{ $maintenance->lease->client->user->name ?? '—' }}
+                </div>
+            @endif
+        </div>
+
+        {{-- Activity Log --}}
+        @if (($auditLogs ?? collect())->isNotEmpty())
+            <div class="card" style="padding:18px 20px;">
+                <div style="font-size:15px; color:var(--text-primary); margin-bottom:12px;">Activity Log</div>
+
+                <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <th style="padding:8px 10px; text-align:left; font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); letter-spacing:.08em;">When</th>
+                            <th style="padding:8px 10px; text-align:left; font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); letter-spacing:.08em;">Action</th>
+                            <th style="padding:8px 10px; text-align:left; font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); letter-spacing:.08em;">By</th>
+                            <th style="padding:8px 10px; text-align:left; font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); letter-spacing:.08em;">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($auditLogs as $log)
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:10px; color:var(--text-muted); white-space:nowrap;">
+                                    {{ optional($log->created_at)->format('d M Y, H:i') }}
+                                </td>
+                                <td style="padding:10px; font-weight:700; font-size:11px; text-transform:uppercase; color:var(--text-primary);">
+                                    {{ str_replace('_', ' ', $log->action) }}
+                                </td>
+                                <td style="padding:10px; color:var(--text-body);">
+                                    {{ $log->actor->name ?? 'System' }}
+                                </td>
+                                <td style="padding:10px; color:var(--text-body);">
+                                    {{ $log->description }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
         @break
 
     @default

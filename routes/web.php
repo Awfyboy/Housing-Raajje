@@ -340,7 +340,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/viewings', [\App\Http\Controllers\Admin\OperationsController::class, 'viewings'])->name('operations.viewings');
         Route::get('/leases', [\App\Http\Controllers\Admin\OperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [\App\Http\Controllers\Admin\OperationsController::class, 'payments'])->name('operations.payments');
-        Route::get('/maintenance', [\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/maintenance',[\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/maintenance/{maintenance}',[\App\Http\Controllers\Admin\OperationsController::class, 'showMaintenance'])->name('operations.maintenance.show');
         
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
