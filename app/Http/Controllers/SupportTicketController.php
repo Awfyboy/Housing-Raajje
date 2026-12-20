@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRoles;
+use App\Models\Entity\AuditLog;
 use App\Models\Entity\Branch;
 use App\Models\Entity\Property;
 use App\Models\SupportTicket;
@@ -97,7 +98,7 @@ class SupportTicketController extends Controller
             }
         }
 
-        $ticket = DB::transaction(function () use ($validated, $user): SupportTicket {
+        $ticket = DB::transaction(function () use ($request, $validated, $user): SupportTicket {
             $ticket = SupportTicket::create([
                 'user_id' => $user->id,
                 'branch_id' => $validated['branch_id'],
@@ -114,6 +115,21 @@ class SupportTicketController extends Controller
                 'action' => 'created',
                 'description' => 'Inquiry submitted.',
             ]);
+
+            $this->recordAudit(
+                $request,
+                $user,
+                'CREATE_INQUIRY',
+                'SupportTicket',
+                $ticket->id,
+                "Submitted inquiry #{$ticket->id}: {$ticket->subject}.",
+                [
+                    'branch_id' => $ticket->branch_id,
+                    'property_id' => $ticket->property_id,
+                    'category' => $ticket->category,
+                    'priority' => $ticket->priority,
+                ],
+            );
 
             return $ticket;
         });
@@ -161,13 +177,26 @@ class SupportTicketController extends Controller
             'message' => ['required', 'string', 'max:10000'],
         ]);
 
-        DB::transaction(function () use ($ticket, $user, $validated): void {
-            $ticket->messages()->create([
+        DB::transaction(function () use ($request, $ticket, $user, $validated): void {
+            $message = $ticket->messages()->create([
                 'sender_id' => $user->id,
                 'message' => $validated['message'],
             ]);
 
             $ticket->touch();
+
+            $this->recordAudit(
+                $request,
+                $user,
+                'CREATE_INQUIRY_MESSAGE',
+                'TicketMessage',
+                $message->id,
+                "Added a reply to inquiry #{$ticket->id}.",
+                [
+                    'ticket_id' => $ticket->id,
+                    'sender_role' => $user->role->value,
+                ],
+            );
         });
 
         return $this->ticketRedirect($user, $ticket)->with('success', 'Your reply has been added.');
@@ -194,7 +223,9 @@ class SupportTicketController extends Controller
         $ticket->loadMissing('assignee:id,name');
         $previousAssignee = $ticket->assignee?->name;
 
-        DB::transaction(function () use ($ticket, $assignee, $user, $action, $previousAssignee): void {
+        $previousAssigneeId = $ticket->assigned_to;
+
+        DB::transaction(function () use ($request, $ticket, $assignee, $user, $action, $previousAssignee, $previousAssigneeId): void {
             $ticket->update([
                 'assigned_to' => $assignee->id,
                 'status' => SupportTicket::STATUS_ESCALATED,
@@ -211,6 +242,20 @@ class SupportTicketController extends Controller
                 'action' => $action,
                 'description' => $description,
             ]);
+
+            $this->recordAudit(
+                $request,
+                $user,
+                $action === 'escalated' ? 'ESCALATE_INQUIRY' : 'REASSIGN_INQUIRY',
+                'SupportTicket',
+                $ticket->id,
+                $description,
+                [
+                    'previous_assigned_to' => $previousAssigneeId,
+                    'assigned_to' => $assignee->id,
+                    'assigned_role' => $assignee->role->value,
+                ],
+            );
         });
 
         $redirect = $user->can('view', $ticket)
@@ -246,7 +291,9 @@ class SupportTicketController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($ticket, $user, $status): void {
+        $previousStatus = $ticket->status;
+
+        DB::transaction(function () use ($request, $ticket, $user, $status, $previousStatus): void {
             $ticket->update([
                 'status' => $status,
                 'resolved_at' => $status === SupportTicket::STATUS_RESOLVED ? now() : $ticket->resolved_at,
@@ -264,6 +311,25 @@ class SupportTicketController extends Controller
                 'action' => $action,
                 'description' => 'Status changed to '.str_replace('_', ' ', $status).'.',
             ]);
+
+            $auditAction = match ($status) {
+                SupportTicket::STATUS_RESOLVED => 'RESOLVE_INQUIRY',
+                SupportTicket::STATUS_CLOSED => 'CLOSE_INQUIRY',
+                default => 'UPDATE_INQUIRY_STATUS',
+            };
+
+            $this->recordAudit(
+                $request,
+                $user,
+                $auditAction,
+                'SupportTicket',
+                $ticket->id,
+                "Changed inquiry #{$ticket->id} status from {$previousStatus} to {$status}.",
+                [
+                    'previous_status' => $previousStatus,
+                    'status' => $status,
+                ],
+            );
         });
 
         return $this->ticketRedirect($user, $ticket)->with('success', 'The inquiry status has been updated.');
@@ -274,7 +340,9 @@ class SupportTicketController extends Controller
         $user = $request->user();
         Gate::authorize('reopen', $ticket);
 
-        DB::transaction(function () use ($ticket, $user): void {
+        $previousStatus = $ticket->status;
+
+        DB::transaction(function () use ($request, $ticket, $user, $previousStatus): void {
             $ticket->update([
                 'status' => SupportTicket::STATUS_OPEN,
                 'resolved_at' => null,
@@ -286,6 +354,19 @@ class SupportTicketController extends Controller
                 'action' => 'reopened',
                 'description' => 'Inquiry reopened for further assistance.',
             ]);
+
+            $this->recordAudit(
+                $request,
+                $user,
+                'REOPEN_INQUIRY',
+                'SupportTicket',
+                $ticket->id,
+                "Reopened inquiry #{$ticket->id}.",
+                [
+                    'previous_status' => $previousStatus,
+                    'status' => SupportTicket::STATUS_OPEN,
+                ],
+            );
         });
 
         return $this->ticketRedirect($user, $ticket)->with('success', 'The inquiry has been reopened.');
@@ -368,5 +449,29 @@ class SupportTicketController extends Controller
     private function ticketRedirect(User $user, SupportTicket $ticket): RedirectResponse
     {
         return redirect()->route($this->routePrefixFor($user).'.show', $ticket);
+    }
+
+    /**
+     * @param  array<string, int|string|null>  $details
+     */
+    private function recordAudit(
+        Request $request,
+        User $actor,
+        string $action,
+        string $entityType,
+        int $entityId,
+        string $description,
+        array $details = [],
+    ): void {
+        AuditLog::create([
+            'actor_id' => $actor->id,
+            'action' => $action,
+            'entity_type' => $entityType,
+            'entity_id' => $entityId,
+            'description' => $description,
+            'details' => $details,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
     }
 }

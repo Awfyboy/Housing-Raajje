@@ -40,6 +40,12 @@ class SupportTicketTest extends TestCase
             'ticket_id' => $ticket->id,
             'action' => 'created',
         ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $client->id,
+            'action' => 'CREATE_INQUIRY',
+            'entity_type' => 'SupportTicket',
+            'entity_id' => $ticket->id,
+        ]);
 
         $this->actingAs($receptionist)
             ->get(route('receptionist.inquiries.index'))
@@ -58,6 +64,22 @@ class SupportTicketTest extends TestCase
             'ticket_id' => $ticket->id,
             'action' => 'escalated',
         ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $receptionist->id,
+            'action' => 'ESCALATE_INQUIRY',
+            'entity_type' => 'SupportTicket',
+            'entity_id' => $ticket->id,
+        ]);
+
+        $this->post(route('staff.support.status', $ticket), [
+            'status' => SupportTicket::STATUS_IN_PROGRESS,
+        ])->assertRedirect(route('staff.support.show', $ticket));
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $staff->id,
+            'action' => 'UPDATE_INQUIRY_STATUS',
+            'entity_type' => 'SupportTicket',
+            'entity_id' => $ticket->id,
+        ]);
 
         $this->actingAs($staff)
             ->post(route('staff.support.reply', $ticket), [
@@ -70,6 +92,11 @@ class SupportTicketTest extends TestCase
             'sender_id' => $staff->id,
             'message' => 'We are reviewing your application.',
         ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $staff->id,
+            'action' => 'CREATE_INQUIRY_MESSAGE',
+            'entity_type' => 'TicketMessage',
+        ]);
 
         $this->post(route('staff.support.status', $ticket), [
             'status' => SupportTicket::STATUS_RESOLVED,
@@ -79,6 +106,12 @@ class SupportTicketTest extends TestCase
         $this->assertSame(SupportTicket::STATUS_RESOLVED, $ticket->status);
         $this->assertSame($staff->id, $ticket->resolved_by);
         $this->assertNotNull($ticket->resolved_at);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $staff->id,
+            'action' => 'RESOLVE_INQUIRY',
+            'entity_type' => 'SupportTicket',
+            'entity_id' => $ticket->id,
+        ]);
 
         $this->actingAs($client)
             ->get(route('client.inquiries.show', $ticket))
@@ -96,6 +129,12 @@ class SupportTicketTest extends TestCase
         $this->assertDatabaseHas('ticket_histories', [
             'ticket_id' => $ticket->id,
             'action' => 'reopened',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $client->id,
+            'action' => 'REOPEN_INQUIRY',
+            'entity_type' => 'SupportTicket',
+            'entity_id' => $ticket->id,
         ]);
         $this->assertDatabaseCount('support_tickets', 1);
     }
