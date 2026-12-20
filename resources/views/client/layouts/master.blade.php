@@ -297,6 +297,12 @@
                             </li>
 
                             <li class="nav-item">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'applications') active @endif" href="{{ route('client.applications.index') }}">
+                                    Applications
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
                                 <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ url('/client/schedule') }}">
                                     Schedule
                                 </a>

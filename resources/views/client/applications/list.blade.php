@@ -1,7 +1,7 @@
 @extends('client.layouts.master')
 
 @section('title', 'My Applications')
-@section('activeNav', 'home')
+@section('activeNav', 'applications')
 
 @push('styles')
 <style>
