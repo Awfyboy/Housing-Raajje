@@ -304,9 +304,9 @@
                             </li>
                             
                             <li class="nav-item">
-                            <a class="nav-link @if(View::yieldContent('activeNav') === 'inquiries') active @endif" href="{{ route('client.inquiries.index') }}">
-                                    Inquiries
-                            </a>
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'inquiries') active @endif" href="{{ route('client.inquiries.index') }}">
+                                     Inquiries
+                                </a>
                             </li>
 
                             <li class="nav-item">

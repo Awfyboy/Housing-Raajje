@@ -724,6 +724,12 @@
             <div class="nav-group">
                 <span class="nav-heading">System</span>
 
+                <a href="{{ route('admin.support.index') }}"
+                   class="nav-link @if(request()->is('admin/support*')) active @endif">
+                    <span class="material-symbols-outlined">support</span>
+                    Support Tickets
+                </a>
+
                 <a href="{{ route('admin.audit-logs.index') }}"
                    class="nav-link @if(request()->is('admin/audit-logs*')) active @endif">
                     <span class="material-symbols-outlined">receipt_long</span>
