@@ -13,7 +13,7 @@
         <div>
             <p class="eyebrow mb-2">Overview &amp; Portfolio Pulse</p>
             <h1 class="section-heading mb-2">
-                Good morning, {{ Auth::user()->name ?? 'Ahmed' }}
+                Good morning, {{ Auth::user()->name }}
             </h1>
             <p class="text-muted-custom mb-0">
                 Here's an overview of your properties and rental activity.
@@ -40,7 +40,7 @@
                 </div>
 
                 <div class="mt-4 d-flex align-items-baseline gap-2">
-                    <span class="metric-value">4</span>
+                    <span class="metric-value">{{ $totalProperties }}</span>
                     <span class="small text-muted-custom">units listed</span>
                 </div>
 
@@ -49,7 +49,7 @@
                         pin_drop
                     </span>
                     <span class="small text-muted-custom">
-                        Across Malé &amp; Hulhumalé
+                        {{ $propertyLocations ?: 'No locations recorded yet' }}
                     </span>
                 </div>
             </article>
@@ -62,12 +62,12 @@
                     <span class="eyebrow">Active Rentals</span>
                     <span class="status-pill">
                         <span class="status-dot"></span>
-                        75% Occupancy
+                        {{ $occupancyRate }}% Occupancy
                     </span>
                 </div>
 
                 <div class="mt-4 d-flex align-items-baseline gap-2">
-                    <span class="metric-value">3</span>
+                    <span class="metric-value">{{ $activeRentals }}</span>
                     <span class="small text-muted-custom">active tenancies</span>
                 </div>
 
@@ -76,7 +76,7 @@
                         key
                     </span>
                     <span class="small text-muted-custom">
-                        1 vacant unit ready for move-in
+                        {{ $availableUnits }} available {{ \Illuminate\Support\Str::plural('unit', $availableUnits) }}
                     </span>
                 </div>
             </article>
@@ -87,16 +87,20 @@
             <article class="hr-card">
                 <div class="d-flex align-items-center justify-content-between gap-2">
                     <span class="eyebrow">Monthly Income</span>
-                    <span class="small fw-bold text-success">
-                        <span class="material-symbols-outlined align-middle fs-6">
-                            trending_up
+                    @if ($monthlyIncomeChange !== null)
+                        <span class="small fw-bold {{ $monthlyIncomeChange >= 0 ? 'text-success' : 'text-danger' }}">
+                            <span class="material-symbols-outlined align-middle fs-6">
+                                {{ $monthlyIncomeChange >= 0 ? 'trending_up' : 'trending_down' }}
+                            </span>
+                            {{ $monthlyIncomeChange > 0 ? '+' : '' }}{{ number_format($monthlyIncomeChange, 1) }}% vs last month
                         </span>
-                        +8% vs Q2
-                    </span>
+                    @else
+                        <span class="small text-muted-custom">No prior-month comparison</span>
+                    @endif
                 </div>
 
                 <div class="mt-4">
-                    <span class="metric-value fs-2">MVR 45,000</span>
+                    <span class="metric-value fs-2">MVR {{ number_format($monthlyIncome, 0) }}</span>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 mt-3 pt-3 border-top">
@@ -104,7 +108,7 @@
                         event_available
                     </span>
                     <span class="small text-muted-custom">
-                        Next payout: 10th of this month
+                        {{ number_format($monthlyRentPaymentCount) }} rent {{ \Illuminate\Support\Str::plural('payment', $monthlyRentPaymentCount) }} collected this month
                     </span>
                 </div>
             </article>
@@ -121,69 +125,32 @@
                     <div>
                         <h2 class="hr-card-title">Rental Income</h2>
                         <p class="small text-muted-custom mb-0">
-                            Historical collection across regular tenancies
+                            Rent payments recorded over the last six months
                         </p>
                     </div>
 
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Income chart period">
-                        <button type="button" class="btn btn-hr">Last 6 Months</button>
-                        <button type="button" class="btn btn-hr-light">YTD</button>
-                        <button type="button" class="btn btn-hr-light">1 Year</button>
-                    </div>
+                    <span class="eyebrow">Last 6 Months</span>
                 </div>
 
-                <!-- Example chart; replace with real income data later -->
                 <div class="mt-4">
                     <div class="chart-scroll">
-                        <svg
-                            class="income-chart"
-                            viewBox="0 0 700 220"
+                        <div
+                            class="d-flex align-items-end justify-content-around gap-3"
+                            style="min-width: 500px; height: 220px;"
                             role="img"
-                            aria-label="Example monthly rental income from May to October"
+                            aria-label="Rent collected by month for the last six months"
                         >
-                            <g stroke="#eee5da" stroke-dasharray="3 3">
-                                <line x1="0" x2="700" y1="40" y2="40"/>
-                                <line x1="0" x2="700" y1="100" y2="100"/>
-                                <line x1="0" x2="700" y1="160" y2="160"/>
-                            </g>
-
-                            <g fill="#88796d" font-family="Manrope" font-size="10">
-                                <text x="5" y="32">50k</text>
-                                <text x="5" y="92">35k</text>
-                                <text x="5" y="152">20k</text>
-                            </g>
-
-                            <g fill="#eee5da">
-                                <rect x="55" y="70" width="55" height="110" rx="4"/>
-                                <rect x="165" y="70" width="55" height="110" rx="4"/>
-                            </g>
-
-                            <g fill="#e3cdb8">
-                                <rect x="275" y="52" width="55" height="128" rx="4"/>
-                                <rect x="385" y="52" width="55" height="128" rx="4"/>
-                            </g>
-
-                            <rect x="495" y="52" width="55" height="128" rx="4" fill="#6b4937"/>
-                            <rect x="605" y="52" width="55" height="128" rx="4" fill="#432d24"/>
-
-                            <g fill="#5b3d2e" font-family="Manrope" font-size="11" font-weight="700" text-anchor="middle">
-                                <text x="82" y="62">40k</text>
-                                <text x="192" y="62">40k</text>
-                                <text x="302" y="44">45k</text>
-                                <text x="412" y="44">45k</text>
-                                <text x="522" y="44">45k</text>
-                                <text x="632" y="44">45k</text>
-                            </g>
-
-                            <g fill="#786f67" font-family="Manrope" font-size="11" font-weight="600" text-anchor="middle">
-                                <text x="82" y="200">May</text>
-                                <text x="192" y="200">Jun</text>
-                                <text x="302" y="200">Jul</text>
-                                <text x="412" y="200">Aug</text>
-                                <text x="522" y="200">Sep</text>
-                                <text x="632" y="200">Oct</text>
-                            </g>
-                        </svg>
+                            @foreach ($monthlyIncomeData as $month)
+                                <div class="d-flex flex-column align-items-center justify-content-end gap-2 h-100 flex-fill">
+                                    <span class="small text-muted-custom">MVR {{ number_format($month['amount'], 0) }}</span>
+                                    <div
+                                        class="w-50 rounded-top"
+                                        style="height: {{ $month['height'] }}%; min-height: {{ $month['amount'] > 0 ? '4px' : '0' }}; background: var(--hr-primary);"
+                                    ></div>
+                                    <span class="small text-muted-custom">{{ $month['label'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
 
@@ -192,12 +159,12 @@
                         <span class="material-symbols-outlined align-middle text-success me-1">
                             verified
                         </span>
-                        Total collected YTD:
-                        <strong class="text-dark">MVR 260,000</strong>
+                        Rent collected this year:
+                        <strong class="text-dark">MVR {{ number_format($totalCollectedYtd, 0) }}</strong>
                     </div>
 
                     <span class="small fw-bold text-success">
-                        100% on-time payment rate
+                        {{ $onTimePaymentRate }}% on-time rent payment rate
                     </span>
                 </div>
             </article>
@@ -208,7 +175,7 @@
             <article class="hr-card">
                 <div class="d-flex align-items-center justify-content-between gap-2">
                     <h2 class="hr-card-title">Property Status</h2>
-                    <span class="eyebrow">4 Total</span>
+                    <span class="eyebrow">{{ $totalProperties }} Total</span>
                 </div>
 
                 <p class="small text-muted-custom mb-0">
@@ -219,45 +186,34 @@
                     class="d-flex gap-1 rounded-pill overflow-hidden p-1 mt-4"
                     style="height: 16px; background: var(--hr-surface-input);"
                     role="img"
-                    aria-label="Three rented properties and one available property"
+                    aria-label="Property status breakdown"
                 >
-                    <div class="rounded-pill" style="width: 75%; background: var(--hr-primary);"></div>
-                    <div class="rounded-pill" style="width: 25%; background: var(--hr-success);"></div>
+                    @foreach ($propertyStatusBreakdown as $status)
+                        @if ($status['percentage'] > 0)
+                            <div
+                                class="rounded-pill"
+                                style="width: {{ $status['percentage'] }}%; background: {{ $status['color'] }};"
+                                title="{{ $status['label'] }}: {{ $status['count'] }}"
+                            ></div>
+                        @endif
+                    @endforeach
                 </div>
 
                 <div class="d-grid gap-2 mt-4">
-                    <div class="soft-panel p-3 d-flex align-items-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle" style="width: 10px; height: 10px; background: var(--hr-primary);"></span>
-                            <div>
-                                <div class="fw-bold small">Rented</div>
-                                <div class="text-muted-custom small">Active tenancy</div>
+                    @foreach ($propertyStatusBreakdown as $status)
+                        <div class="soft-panel p-3 d-flex align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rounded-circle" style="width: 10px; height: 10px; background: {{ $status['color'] }};"></span>
+                                <div>
+                                    <div class="fw-bold small">{{ $status['label'] }}</div>
+                                    <div class="text-muted-custom small">
+                                        {{ $status['percentage'] }}% of portfolio
+                                    </div>
+                                </div>
                             </div>
+                            <span class="fw-bold fs-5">{{ $status['count'] }}</span>
                         </div>
-                        <span class="fw-bold fs-5">3</span>
-                    </div>
-
-                    <div class="soft-panel p-3 d-flex align-items-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle" style="width: 10px; height: 10px; background: var(--hr-success-dot);"></span>
-                            <div>
-                                <div class="fw-bold small">Available</div>
-                                <div class="text-muted-custom small">Ready for inspection</div>
-                            </div>
-                        </div>
-                        <span class="fw-bold fs-5">1</span>
-                    </div>
-
-                    <div class="soft-panel p-3 d-flex align-items-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle" style="width: 10px; height: 10px; background: var(--hr-text-light);"></span>
-                            <div>
-                                <div class="fw-bold small">Maintenance</div>
-                                <div class="text-muted-custom small">Out of order</div>
-                            </div>
-                        </div>
-                        <span class="fw-bold fs-5">0</span>
-                    </div>
+                    @endforeach
                 </div>
             </article>
         </div>
@@ -378,95 +334,77 @@
             </div>
 
             <a href="{{ url('/owner/properties') }}" class="text-link-hr">
-                View All (4)
+                View All ({{ $totalProperties }})
                 <span class="material-symbols-outlined">arrow_forward</span>
             </a>
         </div>
 
-        <article class="hr-card property-card">
-            <div class="row g-4">
-
-                <!-- Property image -->
-                <div class="col-12 col-md-4 col-xl-3">
-                    <div class="property-image-wrap">
-                        <img
-                            src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"
-                            alt="Property image placeholder"
-                            class="property-image"
-                        >
-
-                        <span class="image-label">AVAILABLE</span>
-                    </div>
-                </div>
-
-                <!-- Property information -->
-                <div class="col-12 col-md-8 col-xl-9 d-flex flex-column justify-content-between gap-3">
-                    <div>
-                        <p class="small text-caption-custom mb-2">
-                            <span class="material-symbols-outlined align-middle fs-6">
-                                pin_drop
-                            </span>
-                            Hulhumalé · Phase 2
-                        </p>
-
-                        <h3 class="font-display fs-4 mb-2">
-                            H. Seaside Villa — Apt 301
-                        </h3>
-
-                        <p class="small text-muted-custom mb-0">
-                            Elevated corner residence with lagoon views, modern hardwood
-                            millwork, and a dedicated service entry.
-                        </p>
+        @forelse ($properties as $property)
+            <article class="hr-card property-card mb-3">
+                <div class="row g-4">
+                    <div class="col-12 col-md-4 col-xl-3">
+                        <div class="property-image-wrap">
+                            <img
+                                src="{{ $property->image_url }}"
+                                alt="Property image for {{ $property->title }}"
+                                class="property-image"
+                            >
+                            <span class="image-label">{{ str_replace('_', ' ', strtoupper($property->status)) }}</span>
+                        </div>
                     </div>
 
-                    <!-- Property specifications -->
-                    <div class="d-flex flex-wrap gap-2">
-                        <span class="detail-chip">
-                            <span class="material-symbols-outlined">bed</span>
-                            3 Bedrooms
-                        </span>
-
-                        <span class="detail-chip">
-                            <span class="material-symbols-outlined">bathtub</span>
-                            3 Bathrooms
-                        </span>
-
-                        <span class="detail-chip">
-                            <span class="material-symbols-outlined">chair</span>
-                            Furnished
-                        </span>
-
-                        <span class="detail-chip">
-                            <span class="material-symbols-outlined">square_foot</span>
-                            1,420 sq ft
-                        </span>
-                    </div>
-
-                    <!-- Rental price and actions -->
-                    <div class="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3 pt-3 border-top">
+                    <div class="col-12 col-md-8 col-xl-9 d-flex flex-column justify-content-between gap-3">
                         <div>
-                            <p class="eyebrow mb-1">Listed Rental Rate</p>
-                            <div class="fs-5 fw-bold">
-                                MVR 18,000
-                                <span class="small fw-normal text-muted-custom">/ month</span>
-                            </div>
+                            <p class="small text-caption-custom mb-2">
+                                <span class="material-symbols-outlined align-middle fs-6">pin_drop</span>
+                                {{ $property->location ?: ($property->branch?->name ?? 'Location not set') }}
+                            </p>
+                            <h3 class="font-display fs-4 mb-2">{{ $property->title }}</h3>
+                            <p class="small text-muted-custom mb-0">{{ $property->description }}</p>
                         </div>
 
                         <div class="d-flex flex-wrap gap-2">
-                            <a href="{{ url('/owner/properties') }}" class="btn-hr btn-hr-light">
-                                Manage Listing
-                            </a>
+                            <span class="detail-chip">
+                                <span class="material-symbols-outlined">bed</span>
+                                {{ $property->bedrooms }} {{ \Illuminate\Support\Str::plural('Bedroom', $property->bedrooms) }}
+                            </span>
+                            <span class="detail-chip">
+                                <span class="material-symbols-outlined">bathtub</span>
+                                {{ $property->bathrooms }} {{ \Illuminate\Support\Str::plural('Bathroom', $property->bathrooms) }}
+                            </span>
+                            <span class="detail-chip">
+                                <span class="material-symbols-outlined">apartment</span>
+                                {{ ucfirst($property->property_type) }}
+                            </span>
+                        </div>
 
-                            <a href="{{ url('/owner/properties/H4R-884') }}" class="btn-hr">
-                                View Property
-                                <span class="material-symbols-outlined">arrow_forward</span>
-                            </a>
+                        <div class="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3 pt-3 border-top">
+                            <div>
+                                <p class="eyebrow mb-1">Listed Rental Rate</p>
+                                <div class="fs-5 fw-bold">
+                                    MVR {{ number_format((float) $property->monthly_rent, 0) }}
+                                    <span class="small fw-normal text-muted-custom">/ month</span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ route('owner.properties.index') }}" class="btn-hr btn-hr-light">
+                                    Manage Listing
+                                </a>
+                                <a href="{{ route('owner.properties.show', $property) }}" class="btn-hr">
+                                    View Property
+                                    <span class="material-symbols-outlined">arrow_forward</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
-
-            </div>
-        </article>
+            </article>
+        @empty
+            <article class="hr-card">
+                <p class="text-muted-custom mb-0">You have not registered any properties yet.</p>
+            </article>
+        @endforelse
     </section>
 
     <!-- Upcoming alerts -->
@@ -480,82 +418,36 @@
                     <h2 class="hr-card-title mb-0">Upcoming &amp; Attention</h2>
                 </div>
 
-                <span class="alert-label alert-label-danger">3 Alerts</span>
+                <span class="alert-label {{ $upcomingAlerts->isNotEmpty() ? 'alert-label-danger' : '' }}">
+                    {{ $upcomingAlerts->count() }} {{ \Illuminate\Support\Str::plural('alert', $upcomingAlerts->count()) }}
+                </span>
             </div>
 
             <div class="d-grid gap-3">
+                @forelse ($upcomingAlerts as $alert)
+                    <div class="alert-row">
+                        <span class="alert-icon">
+                            <span class="material-symbols-outlined">{{ $alert['icon'] }}</span>
+                        </span>
 
-                <!-- Viewing reminder -->
-                <div class="alert-row">
-                    <span class="alert-icon">
-                        <span class="material-symbols-outlined">event</span>
-                    </span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <h3 class="font-body fw-bold fs-6 mb-0">{{ $alert['title'] }}</h3>
+                                <span class="alert-label {{ $alert['severity'] === 'urgent' ? 'alert-label-danger' : '' }}">
+                                    {{ $alert['badge'] }}
+                                </span>
+                            </div>
 
-                    <div class="flex-grow-1 min-w-0">
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                            <h3 class="font-body fw-bold fs-6 mb-0">
-                                Viewing — 12 October
-                            </h3>
-                            <span class="alert-label">Tomorrow</span>
+                            <p class="small text-muted-custom mt-2 mb-0">{{ $alert['description'] }}</p>
+                            <a href="{{ $alert['url'] }}" class="text-link-hr small mt-2">View details</a>
                         </div>
-
-                        <p class="small text-muted-custom mt-2 mb-0">
-                            Prospective tenant viewing for H. Seaside Villa at 4:30 PM
-                            with agent Mariyam.
-                        </p>
                     </div>
-                </div>
-
-                <!-- Lease reminder -->
-                <div class="alert-row">
-                    <span class="alert-icon">
-                        <span class="material-symbols-outlined">schedule</span>
-                    </span>
-
-                    <div class="flex-grow-1 min-w-0">
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                            <h3 class="font-body fw-bold fs-6 mb-0">
-                                Lease expires — 30 days
-                            </h3>
-                            <span class="alert-label alert-label-danger">Action required</span>
-                        </div>
-
-                        <p class="small text-muted-custom mt-2 mb-0">
-                            Palm Court Apt 4B lease renewal agreement is due for
-                            review and signature.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Maintenance reminder -->
-                <div class="alert-row">
-                    <span class="alert-icon">
-                        <span class="material-symbols-outlined">build</span>
-                    </span>
-
-                    <div class="flex-grow-1 min-w-0">
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                            <h3 class="font-body fw-bold fs-6 mb-0">
-                                Maintenance — In Progress
-                            </h3>
-                            <span class="alert-label">In progress</span>
-                        </div>
-
-                        <p class="small text-muted-custom mt-2 mb-0">
-                            AC seasonal filter servicing scheduled for Ocean View
-                            Residence #204.
-                        </p>
-                    </div>
-                </div>
-
+                @empty
+                    <p class="text-muted-custom mb-0">
+                        No upcoming viewings, lease expirations, or open maintenance items need attention.
+                    </p>
+                @endforelse
             </div>
-
-            <a
-                href="{{ url('/owner/notifications') }}"
-                class="btn-hr btn-hr-light w-100 mt-4"
-            >
-                View All Reminders
-            </a>
         </article>
     </section>
 
@@ -567,13 +459,6 @@
     .chart-scroll {
         width: 100%;
         overflow-x: auto;
-    }
-
-    .income-chart {
-        display: block;
-        width: 100%;
-        min-width: 500px;
-        height: auto;
     }
 </style>
 @endpush
