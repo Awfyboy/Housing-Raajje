@@ -26,7 +26,7 @@ class SupportTicketTest extends TestCase
         $this->actingAs($client)
             ->post(route('client.inquiries.store'), [
                 'subject' => 'Application status',
-                'category' => 'Applications',
+                'category' => 'Application Inquiry',
                 'branch_id' => $branch->id,
                 'priority' => 'normal',
                 'description' => 'Please provide an update on my application.',
@@ -178,7 +178,7 @@ class SupportTicketTest extends TestCase
         $response = $this->actingAs($client)
             ->post(route('client.inquiries.store'), [
                 'subject' => 'Property inquiry',
-                'category' => 'Property',
+                'category' => 'Property Inquiry',
                 'branch_id' => $branch->id,
                 'property_id' => $property->id,
                 'priority' => 'normal',
@@ -216,7 +216,7 @@ class SupportTicketTest extends TestCase
         $this->actingAs($owner)
             ->post(route('owner.inquiries.store'), [
                 'subject' => 'Property inquiry',
-                'category' => 'Property',
+                'category' => 'Property Inquiry',
                 'branch_id' => $branch->id,
                 'property_id' => $property->id,
                 'priority' => 'normal',
@@ -250,13 +250,31 @@ class SupportTicketTest extends TestCase
         $this->actingAs($owner)
             ->post(route('owner.inquiries.store'), [
                 'subject' => 'Property inquiry',
-                'category' => 'Property',
+                'category' => 'Property Inquiry',
                 'branch_id' => $branch->id,
                 'property_id' => $property->id,
                 'priority' => 'normal',
                 'description' => 'I have a question about this property.',
             ])
             ->assertSessionHasErrors('property_id');
+
+        $this->assertDatabaseCount('support_tickets', 0);
+    }
+
+    public function test_inquiry_rejects_a_category_outside_the_available_options(): void
+    {
+        $branch = $this->createBranch('Malé Branch');
+        $client = User::factory()->create(['role' => UserRoles::CLIENT]);
+
+        $this->actingAs($client)
+            ->post(route('client.inquiries.store'), [
+                'subject' => 'Account question',
+                'category' => 'Account issue',
+                'branch_id' => $branch->id,
+                'priority' => 'normal',
+                'description' => 'I need help with my account.',
+            ])
+            ->assertSessionHasErrors('category');
 
         $this->assertDatabaseCount('support_tickets', 0);
     }
@@ -276,7 +294,7 @@ class SupportTicketTest extends TestCase
             'user_id' => $user->id,
             'branch_id' => $branch->id,
             'subject' => 'Test inquiry',
-            'category' => 'General',
+            'category' => 'General Inquiry',
             'description' => 'Test description',
             'priority' => SupportTicket::PRIORITY_NORMAL,
             'status' => SupportTicket::STATUS_OPEN,

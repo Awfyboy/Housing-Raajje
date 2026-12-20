@@ -66,7 +66,7 @@ class SupportTicketController extends Controller
 
         $validated = $request->validate([
             'subject' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
+            'category' => ['required', Rule::in(SupportTicket::CATEGORIES)],
             'branch_id' => ['required', 'integer', Rule::exists('branches', 'id')],
             'property_id' => ['nullable', 'integer', Rule::exists('properties', 'id')],
             'priority' => ['required', Rule::in([

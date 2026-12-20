@@ -32,7 +32,12 @@
 
                     <div class="support-field">
                         <label for="category">Category</label>
-                        <input class="support-input" id="category" name="category" value="{{ old('category') }}" maxlength="100" placeholder="e.g. Property, application, account" required>
+                        <select id="category" name="category" required>
+                            <option value="">Select a category</option>
+                            @foreach (\App\Models\SupportTicket::CATEGORIES as $category)
+                                <option value="{{ $category }}" @selected(old('category') === $category)>{{ $category }}</option>
+                            @endforeach
+                        </select>
                         @error('category') <span class="support-error">{{ $message }}</span> @enderror
                     </div>
 

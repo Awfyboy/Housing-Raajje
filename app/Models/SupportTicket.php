@@ -11,14 +11,34 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class SupportTicket extends Model
 {
     public const STATUS_OPEN = 'open';
+
     public const STATUS_IN_PROGRESS = 'in_progress';
+
     public const STATUS_ESCALATED = 'escalated';
+
     public const STATUS_RESOLVED = 'resolved';
+
     public const STATUS_CLOSED = 'closed';
+
     public const PRIORITY_LOW = 'low';
+
     public const PRIORITY_NORMAL = 'normal';
+
     public const PRIORITY_HIGH = 'high';
+
     public const PRIORITY_URGENT = 'urgent';
+
+    public const CATEGORIES = [
+        'General Inquiry',
+        'Property Inquiry',
+        'Application Inquiry',
+        'Viewing Inquiry',
+        'Lease Inquiry',
+        'Payment Inquiry',
+        'Maintenance Request',
+        'Complaint',
+        'Other',
+    ];
 
     protected $fillable = [
         'user_id',
