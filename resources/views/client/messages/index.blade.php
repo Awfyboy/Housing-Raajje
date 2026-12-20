@@ -59,6 +59,7 @@
                             No messages yet.
                         @endif
                     </p>
+                    <a href="{{ route('client.messages.show', $thread) }}" class="btn btn-sm btn-hr mt-3">Open conversation</a>
                 </div>
             </div>
         @empty

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Entity\Application;
 
 class MessageController extends Controller
 {
@@ -25,5 +26,31 @@ class MessageController extends Controller
             ->paginate(10);
 
         return view('client.messages.index', compact('threads'));
+    }
+
+    // show message history, oldest first
+    public function show(Application $application)
+    {
+        $user = auth()->user();
+
+        // only the client who applied and the property's owner can open this thread
+        abort_unless($application->hasParticipant($user), 403, 'You are not part of this conversation.');
+
+        $application->load(['property.owner.user']);
+
+        // chronological order, the id breaks ties between messages sent in the same second
+        $messages = $application->messages()
+            ->with('sender')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        // messages sent to this user are now read 
+        $application->messages()
+            ->where('receiver_id', $user->id)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+
+        return view('client.messages.show', compact('application', 'messages'));
     }
 }

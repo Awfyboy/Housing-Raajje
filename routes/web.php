@@ -140,6 +140,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Messages
         Route::get('/messages', [ClientMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messages/{application}', [ClientMessageController::class, 'show'])->name('messages.show');
 
         // Dummy pages - use this as reference/ improve from it 
         //Route::view('/schedule', 'client.schedule.index')->name('schedule');
