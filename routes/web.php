@@ -278,7 +278,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/viewings', [BranchManagerOperationsController::class, 'viewings'])->name('operations.viewings');
         Route::get('/leases', [BranchManagerOperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [BranchManagerOperationsController::class, 'payments'])->name('operations.payments');
-        Route::get('/maintenance', [BranchManagerOperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/maintenance',[BranchManagerOperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/maintenance/{maintenance}', [BranchManagerOperationsController::class, 'showMaintenance'])->name('operations.maintenance.show');
         Route::get('/reports', [BranchManagerOperationsController::class, 'reports'])->name('operations.reports');
 
         // Support Tickets
