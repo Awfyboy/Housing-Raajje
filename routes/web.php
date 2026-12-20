@@ -16,7 +16,6 @@ use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
 use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
-use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
 use App\Http\Controllers\BranchManager\ClientOwnerController as BranchManagerClientOwnerController;
 use App\Http\Controllers\BranchManager\StaffController;
@@ -280,7 +279,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/support/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('support.assign');
         Route::post('/support/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('support.status');
         Route::post('/support/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
-    });
     });
 
     // Admin Dashboard
