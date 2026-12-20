@@ -5,7 +5,7 @@
 @include('support-tickets.styles')
 
 @section('content')
-    <div class="support-page">
+    <div class="support-page{{ $isCustomer ? ' support-page-customer' : '' }}">
         <header class="support-header">
             <div>
                 <a class="support-link" href="{{ route($routePrefix.'.index') }}">← Back to tickets</a>

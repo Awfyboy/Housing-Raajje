@@ -1,6 +1,7 @@
 @push('styles')
     <style>
         .support-page { max-width: 1180px; margin: 0 auto; }
+        .support-page-customer { padding-top: 2rem; }
         .support-header, .support-panel, .support-card { margin-bottom: 20px; }
         .support-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
         .support-title { margin: 0 0 6px; font-size: 28px; font-weight: 750; }

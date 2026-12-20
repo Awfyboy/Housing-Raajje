@@ -5,7 +5,7 @@
 @include('support-tickets.styles')
 
 @section('content')
-    <div class="support-page">
+    <div class="support-page support-page-customer">
         <header class="support-header">
             <div>
                 <h1 class="support-title">Submit an inquiry</h1>
