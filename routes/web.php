@@ -134,6 +134,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
         Route::post('/applications/{application}/viewings', [ClientScheduleController::class, 'store'])->name('applications.viewings.store');
 
+        // Lease
+        Route::post('/leases/{lease}/sign', [\App\Http\Controllers\Client\PropertyController::class, 'signLease'])->name('leases.sign');
+
+        // Leased Properties & Payments
+        Route::get('/payments', [\App\Http\Controllers\Client\PaymentController::class, 'index'])->name('payments.index');
+        Route::get('/payments/{lease}', [\App\Http\Controllers\Client\PaymentController::class, 'show'])->name('payments.show');
+        Route::post('/payments/{payment}/submit', [\App\Http\Controllers\Client\PaymentController::class, 'submitPayment'])->name('payments.submit');
+
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/create', [SupportTicketController::class, 'create'])->name('inquiries.create');
@@ -161,6 +169,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/properties/{property}/edit', [OwnerPropertyController::class, 'edit'])->name('properties.edit');
         Route::put('/properties/{property}', [OwnerPropertyController::class, 'update'])->name('properties.update');
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
+
+        // Lease
+        Route::get('/leases',         [\App\Http\Controllers\Owner\LeaseController::class, 'index'])->name('leases.index');
+        Route::get('/leases/{lease}', [\App\Http\Controllers\Owner\LeaseController::class, 'show'])->name('leases.show');
+        
+        // Finance 
+        Route::get('/finance',        [\App\Http\Controllers\Owner\FinanceController::class, 'index'])->name('finance.index');
+        Route::get('/finance/export', [\App\Http\Controllers\Owner\FinanceController::class, 'export'])->name('finance.export');
+        Route::get('/finance/{lease}', fn (\App\Models\Entity\Lease $lease) =>redirect()->route('owner.leases.show', $lease))->name('finance.show');
 
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
@@ -202,6 +219,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/applications/{application}', [\App\Http\Controllers\Staff\ApplicationController::class, 'show'])->name('applications.show');
         Route::post('/applications/{application}/approve', [\App\Http\Controllers\Staff\ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('/applications/{application}/reject', [\App\Http\Controllers\Staff\ApplicationController::class, 'reject'])->name('applications.reject');
+
+        // Leases
+        Route::get('/leases', [\App\Http\Controllers\Staff\LeaseController::class, 'index'])->name('leases.index');
+        Route::get('/leases/create', [\App\Http\Controllers\Staff\LeaseController::class, 'create'])->name('leases.create');
+        Route::post('/leases', [\App\Http\Controllers\Staff\LeaseController::class, 'store'])->name('leases.store');
+        Route::get('/leases/{lease}', [\App\Http\Controllers\Staff\LeaseController::class, 'show'])->name('leases.show');
+        Route::post('/leases/{lease}/activate', [\App\Http\Controllers\Staff\LeaseController::class, 'activate'])->name('leases.activate');
+
+        // Payments
+        Route::get('/payments', [\App\Http\Controllers\Staff\PaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/{payment}/mark-paid', [\App\Http\Controllers\Staff\PaymentController::class, 'markPaid'])->name('payments.mark-paid');
 
         // Support tickets assigned to staff
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
