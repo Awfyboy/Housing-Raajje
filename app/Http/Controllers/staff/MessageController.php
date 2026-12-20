@@ -37,4 +37,22 @@ class MessageController extends Controller
 
         return view('staff.messages.index', compact('threads'));
     }
+
+    public function show(Application $application)
+    {
+        $user = auth()->user();
+
+        // only staff of the branch the property belongs to can open this conversation
+        abort_unless($application->isOverseenBy($user), 403, 'This conversation belongs to another branch.');
+
+        $application->load(['property.owner.user', 'client.user']);
+
+        $messages = $application->messages()
+            ->with('sender')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        return view('staff.messages.show', compact('application', 'messages'));
+    }
 }

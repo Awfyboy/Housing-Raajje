@@ -258,6 +258,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Messages (read only oversight)
         Route::get('/messages', [StaffMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messages/{application}', [StaffMessageController::class, 'show'])->name('messages.show');
 
         // Support tickets assigned to staff
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');

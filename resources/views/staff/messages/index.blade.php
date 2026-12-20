@@ -34,6 +34,7 @@
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Owner</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Messages</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Latest</th>
+                    <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -50,10 +51,13 @@
                             <div style="color: #4a5568;">{{ $thread->latestMessage->sender->name }}: {{ \Illuminate\Support\Str::limit($thread->latestMessage->body, 60) }}</div>
                             <div style="font-size: 11px; color: #71829e;">{{ $thread->latestMessage->created_at->diffForHumans() }}</div>
                         </td>
+                        <td style="padding: 0.6rem 0.75rem;">
+                            <a href="{{ route('staff.messages.show', $thread) }}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 10px; min-height: 0;">View</a>
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="padding: 2rem; text-align: center; color: #a0aec0;">
+                        <td colspan="6" style="padding: 2rem; text-align: center; color: #a0aec0;">
                             No conversations found in your branch.
                         </td>
                     </tr>
