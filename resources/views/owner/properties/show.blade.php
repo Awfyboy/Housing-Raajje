@@ -204,5 +204,71 @@
             </div>
         </div>
     </div>
+
+    <section class="mt-4" aria-labelledby="viewing-insights-heading">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <p class="eyebrow mb-1">Apartment Viewing &amp; Lead Management</p>
+                <h2 id="viewing-insights-heading" class="section-heading mb-0">Viewing insights</h2>
+            </div>
+            <span class="badge bg-primary p-2">Total escorted viewings: {{ $totalViewings }}</span>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-5">
+                <div class="hr-card h-100">
+                    <h3 class="hr-card-title mb-3">Reasons clients did not proceed</h3>
+                    <p class="small text-muted-custom">Percentages are based on all completed, staff-escorted viewings.</p>
+                    @forelse ($viewingReasonStats as $stat)
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between gap-3 small mb-1">
+                                <span>{{ $stat['label'] }}</span>
+                                <span class="fw-bold">{{ $stat['percentage'] }}% ({{ $stat['count'] }})</span>
+                            </div>
+                            <div class="progress" role="progressbar"
+                                 aria-label="{{ $stat['label'] }}"
+                                 aria-valuenow="{{ $stat['percentage'] }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar" style="width: {{ $stat['percentage'] }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-muted-custom mb-0">No categorized feedback has been recorded yet.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-7">
+                <div class="hr-card">
+                    <h3 class="hr-card-title mb-3">Anonymized viewing timeline</h3>
+                    @forelse ($viewingTimeline as $viewing)
+                        <article class="border-bottom pb-3 mb-3">
+                            <p class="eyebrow mb-1">
+                                {{ ($viewing->completed_at ?? $viewing->scheduled_at)->format('d M Y, h:i A') }}
+                            </p>
+                            @if ($viewing->feedback?->reason_category)
+                                <p class="mb-1">
+                                    <strong>Reason:</strong>
+                                    {{ \App\Models\Entity\ViewingFeedback::REJECTION_REASONS[$viewing->feedback->reason_category] ?? 'Other' }}
+                                </p>
+                            @endif
+                            @if ($viewing->feedback?->comments)
+                                <p class="text-muted-custom mb-0">
+                                    <strong>Staff notes:</strong> {{ $viewing->feedback->comments }}
+                                </p>
+                            @else
+                                <p class="text-muted-custom mb-0">No staff notes recorded.</p>
+                            @endif
+                        </article>
+                    @empty
+                        <p class="text-muted-custom mb-0">There are no completed viewings for this property yet.</p>
+                    @endforelse
+
+                    @if ($viewingTimeline->hasPages())
+                        <div class="mt-3">{{ $viewingTimeline->links() }}</div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 @endsection

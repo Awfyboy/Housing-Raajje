@@ -101,7 +101,7 @@
         @endif
     @else
         <p style="font-size:13px; color:#71829e; margin:0;">
-            No viewing has been logged yet. Schedule a viewing (with the client or staff-only inspection) before approving.
+            No viewing has been scheduled. A viewing is optional and does not affect the application decision.
         </p>
     @endif
 </div>
@@ -172,23 +172,16 @@
     <div class="card" style="margin-bottom:16px; padding:18px 20px;">
         <div style="font-size:15px; color:#151e32; margin-bottom:12px;">Decision</div>
 
-        @if (!$canApprove)
-            <p style="font-size:13px; color:#b45309; margin-bottom:12px;">
-                @if (!$viewing)
-                    No viewing has been logged yet. Schedule and complete a viewing (with the client or staff-only inspection) before approving.
-                @else
-                    Viewing is currently <strong>{{ $viewing->status }}</strong>. Complete the viewing before approving.
-                @endif
-            </p>
-        @endif
+        <p style="font-size:13px; color:#71829e; margin-bottom:12px;">
+            Viewings are optional. You can approve or reject this application independently.
+        </p>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start;">
             {{-- Approve --}}
             <form method="POST" action="{{ route('staff.applications.approve', $application) }}">
                 @csrf
                 <button type="submit" class="btn btn-primary"
-                        {{ $canApprove ? '' : 'disabled' }}
-                        style="padding: 0.45rem 0.9rem; font-size: 12px; {{ $canApprove ? '' : 'opacity: 0.4; cursor: not-allowed;' }}">
+                        style="padding: 0.45rem 0.9rem; font-size: 12px;">
                     Approve Application
                 </button>
             </form>

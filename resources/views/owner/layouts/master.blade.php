@@ -641,7 +641,7 @@
                                 <h6 class="dropdown-header">Notifications</h6>
                             </li>
                             <li>
-                                <a class="dropdown-item" href="{{ url('/owner/viewings') }}">
+                                <a class="dropdown-item" href="{{ route('owner.viewings.index') }}">
                                     Upcoming property viewing
                                 </a>
                             </li>
@@ -750,7 +750,7 @@
                             <a
                                 class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'viewings' ? 'active' : '' }}"
                                 @if (trim($__env->yieldContent('activeNav')) === 'viewings') aria-current="page" @endif
-                                href="{{ url('/owner/viewings') }}"
+                                href="{{ route('owner.viewings.index') }}"
                             >
                                 Viewings
                             </a>

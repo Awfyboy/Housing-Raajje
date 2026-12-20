@@ -11,7 +11,7 @@
 
 <div class="page-heading">
     <div class="eyebrow">Front Desk / Appointments</div>
-    <h1 class="page-title">Edit Appointment</h1>
+    <h1 class="page-title">{{ $viewing->staff_id ? 'Edit Appointment' : 'Assign Staff' }}</h1>
     <p class="page-description">{{ $viewing->application->client->full_name }} · {{ $viewing->application->property->title }}</p>
 </div>
 

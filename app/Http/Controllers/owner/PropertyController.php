@@ -10,6 +10,8 @@ use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
 use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
+use App\Models\Entity\Viewing;
+use App\Models\Entity\ViewingFeedback;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -138,7 +140,8 @@ class PropertyController extends Controller
         }
     }
 
-    // Show single property details 
+
+    // Show single property details
     public function show(Property $property)
     {
         $owner = Auth::user()->ownerProfile;
@@ -147,9 +150,9 @@ class PropertyController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $property->load('registrations');
+        $property->load(['registrations', 'branch']);
 
-        // Look up any lease ready for signing or currently active for this property
+        // Find any lease ready for signing or currently active
         $lease = Lease::with('payments')
             ->where('property_id', $property->id)
             ->where('owner_id', $owner->id)
@@ -161,7 +164,63 @@ class PropertyController extends Controller
             ->latest()
             ->first();
 
-        return view('owner.properties.show', compact('property', 'lease'));
+        // Find completed viewings for this property
+        $completedViewings = Viewing::query()
+            ->where('status', Viewing::STATUS_COMPLETED)
+            ->whereNotNull('staff_id')
+            ->whereHas('application', fn ($query) =>
+                $query->where('property_id', $property->id)
+            );
+
+        $totalViewings = (clone $completedViewings)->count();
+
+        // Count reasons given by clients who were not interested
+        $reasonCounts = ViewingFeedback::query()
+            ->where('interested', false)
+            ->whereNotNull('reason_category')
+            ->whereHas('viewing', function ($query) use ($property): void {
+                $query->where('status', Viewing::STATUS_COMPLETED)
+                    ->whereNotNull('staff_id')
+                    ->whereHas('application', fn ($applicationQuery) =>
+                        $applicationQuery->where('property_id', $property->id)
+                    );
+            })
+            ->selectRaw('reason_category, COUNT(*) as total')
+            ->groupBy('reason_category')
+            ->pluck('total', 'reason_category');
+
+        // Calculate viewing feedback statistics
+        $viewingReasonStats = collect(ViewingFeedback::REJECTION_REASONS)
+            ->map(function (string $label, string $reason) use (
+                $reasonCounts,
+                $totalViewings
+            ): array {
+                $count = (int) $reasonCounts->get($reason, 0);
+
+                return [
+                    'label' => $label,
+                    'count' => $count,
+                    'percentage' => $totalViewings > 0
+                        ? round(($count / $totalViewings) * 100, 1)
+                        : 0,
+                ];
+            })
+            ->filter(fn (array $stat): bool => $stat['count'] > 0)
+            ->values();
+
+        // Get viewing history for the property
+        $viewingTimeline = (clone $completedViewings)
+            ->with(['feedback'])
+            ->orderByRaw('COALESCE(completed_at, scheduled_at) DESC')
+            ->paginate(10, ['*'], 'viewings_page');
+
+        return view('owner.properties.show', compact(
+            'property',
+            'lease',
+            'totalViewings',
+            'viewingReasonStats',
+            'viewingTimeline'
+        ));
     }
 
     // Sign a pending lease agreement from the owner side
@@ -173,7 +232,10 @@ class PropertyController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        if (! in_array($lease->status, [Lease::STATUS_PENDING_SIGNATURE, Lease::STATUS_DRAFT], true)) {
+        if (! in_array($lease->status, [
+            Lease::STATUS_PENDING_SIGNATURE,
+            Lease::STATUS_DRAFT,
+        ], true)) {
             return back()->with('error', 'This lease is not open for signing.');
         }
 
@@ -194,7 +256,7 @@ class PropertyController extends Controller
                 'owner_signed_at' => now(),
             ]);
 
-            // If owner specified/confirmed a due date, apply it to pending payments
+            // Apply the specified due date to pending payments
             if (! empty($data['payment_due_date'])) {
                 $lease->payments()
                     ->where('status', Payment::STATUS_PENDING)
@@ -215,12 +277,18 @@ class PropertyController extends Controller
 
             DB::commit();
 
-            return back()->with('success', 'Lease signed successfully. Awaiting staff final approval.');
+            return back()->with(
+                'success',
+                'Lease signed successfully. Awaiting staff final approval.'
+            );
 
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return back()->withInput()->with('error', 'Something went wrong: '.$e->getMessage());
+            return back()->withInput()->with(
+                'error',
+                'Something went wrong: ' . $e->getMessage()
+            );
         }
     }
 

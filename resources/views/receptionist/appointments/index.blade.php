@@ -94,6 +94,7 @@
 
         <select name="staff">
             <option value="">All staff</option>
+            <option value="unassigned" @selected(request('staff') === 'unassigned')>Unassigned</option>
             @foreach ($staffMembers as $staff)
                 <option value="{{ $staff->id }}" @selected((string) request('staff') === (string) $staff->id)>{{ $staff->user->name }}</option>
             @endforeach
@@ -162,7 +163,9 @@
                             <td>
                                 @if (in_array($appointment->status, ['scheduled', 'confirmed']))
                                     <div style="display: flex; gap: 6px;">
-                                        <a href="{{ route('receptionist.appointments.edit', $appointment) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                        <a href="{{ route('receptionist.appointments.edit', $appointment) }}" class="btn btn-secondary btn-sm">
+                                            {{ $appointment->staff_id ? 'Edit' : 'Assign Staff' }}
+                                        </a>
 
                                         <form method="POST" action="{{ route('receptionist.appointments.cancel', $appointment) }}"
                                               onsubmit="return confirm('Cancel this appointment?');">

@@ -263,6 +263,112 @@
         </div>
     </section>
 
+    <!-- Viewing reports -->
+    <section class="mb-4 mb-lg-5" aria-labelledby="viewing-reports-heading">
+        <div class="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3 mb-3">
+            <div>
+                <p class="eyebrow mb-2">Apartment Viewing &amp; Lead Management</p>
+                <h2 id="viewing-reports-heading" class="section-heading">Viewing reports</h2>
+                <p class="small text-muted-custom mb-0">
+                    Staff-escorted completed viewings across your properties.
+                </p>
+            </div>
+
+            <a href="{{ route('owner.viewings.index') }}" class="text-link-hr">
+                View all viewings
+                <span class="material-symbols-outlined">arrow_forward</span>
+            </a>
+        </div>
+
+        <div class="row g-3 g-xl-4">
+            <div class="col-12 col-md-4">
+                <article class="hr-card h-100">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span class="eyebrow">Total View Counter</span>
+                        <span class="material-symbols-outlined text-muted-custom fs-4">visibility</span>
+                    </div>
+                    <div class="mt-4 d-flex align-items-baseline gap-2">
+                        <span class="metric-value">{{ $totalViewings }}</span>
+                        <span class="small text-muted-custom">escorted visits</span>
+                    </div>
+                    <p class="small text-muted-custom mt-3 mb-0">
+                        Completed appointments recorded by staff.
+                    </p>
+                </article>
+            </div>
+
+            <div class="col-12 col-md-8">
+                <article class="hr-card h-100">
+                    <h3 class="hr-card-title mb-2">Reasons clients did not proceed</h3>
+                    <p class="small text-muted-custom mb-4">
+                        Percentages are based on all completed, staff-escorted viewings.
+                    </p>
+
+                    @forelse ($viewingReasonStats as $stat)
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between gap-3 small mb-1">
+                                <span>{{ $stat['label'] }}</span>
+                                <span class="fw-bold">{{ $stat['percentage'] }}% ({{ $stat['count'] }})</span>
+                            </div>
+                            <div
+                                class="progress"
+                                role="progressbar"
+                                aria-label="{{ $stat['label'] }}"
+                                aria-valuenow="{{ $stat['percentage'] }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                            >
+                                <div class="progress-bar" style="width: {{ $stat['percentage'] }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-muted-custom mb-0">No categorized feedback has been recorded yet.</p>
+                    @endforelse
+                </article>
+            </div>
+
+            <div class="col-12">
+                <article class="hr-card">
+                    <h3 class="hr-card-title mb-3">Anonymized viewing timeline</h3>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Visit date</th>
+                                    <th scope="col">Property</th>
+                                    <th scope="col">Feedback reason</th>
+                                    <th scope="col">Staff notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($viewingTimeline as $viewing)
+                                    <tr>
+                                        <td>{{ ($viewing->completed_at ?? $viewing->scheduled_at)->format('d M Y, h:i A') }}</td>
+                                        <td>{{ $viewing->application?->property?->title ?? 'Property unavailable' }}</td>
+                                        <td>
+                                            @if ($viewing->feedback?->reason_category)
+                                                {{ \App\Models\Entity\ViewingFeedback::REJECTION_REASONS[$viewing->feedback->reason_category] ?? 'Other' }}
+                                            @else
+                                                <span class="text-muted-custom">—</span>
+                                            @endif
+                                        </td>
+                                        <td>{{ $viewing->feedback?->comments ?: 'No staff notes recorded.' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="text-muted-custom">
+                                            There are no completed viewings for your properties yet.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
     <!-- My properties -->
     <section class="mb-4 mb-lg-5">
         <div class="d-flex align-items-end justify-content-between gap-3 mb-3">
