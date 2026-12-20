@@ -6,7 +6,7 @@
 <style>
     .pay-stats-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 14px;
         margin-bottom: 18px;
     }
@@ -29,7 +29,21 @@
         margin-top: 4px;
         color: #151e32;
     }
-    @media (max-width: 768px) {
+    .client-paid-badge {
+        display: inline-block;
+        font-size: 10px;
+        padding: 0.25rem 0.55rem;
+        border-radius: 4px;
+        font-weight: 800;
+        text-transform: uppercase;
+        background: #e0f2fe;
+        color: #0369a1;
+        margin-bottom: 6px;
+    }
+    @media (max-width: 992px) {
+        .pay-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 576px) {
         .pay-stats-grid { grid-template-columns: 1fr; }
     }
 </style>
@@ -49,11 +63,15 @@
     <div class="alert alert-danger mb-4">{{ session('error') }}</div>
 @endif
 
-{{-- Summary Cards in one row --}}
+{{-- Summary Cards --}}
 <div class="pay-stats-grid">
     <div class="pay-stat-card">
         <div class="pay-stat-label">Total Collected</div>
         <div class="pay-stat-value" style="color:#33825a;">MVR {{ number_format((float) $stats['collected'], 2) }}</div>
+    </div>
+    <div class="pay-stat-card">
+        <div class="pay-stat-label">Awaiting Verification</div>
+        <div class="pay-stat-value" style="color:#0369a1;">MVR {{ number_format((float) ($stats['awaiting_verification'] ?? 0), 2) }}</div>
     </div>
     <div class="pay-stat-card">
         <div class="pay-stat-label">Pending</div>
@@ -108,8 +126,11 @@
                 @forelse ($payments as $payment)
                     @php
                         $leaseActive = ($payment->lease->status ?? null) === 'active';
+                        $isUnpaid = $payment->status !== 'paid';
+                        $clientSubmittedRef = $isUnpaid && !empty($payment->transaction_reference);
+                        $isOverdue = $isUnpaid && $payment->due_date && $payment->due_date->lt(now()->startOfDay());
                     @endphp
-                    <tr style="border-bottom: 1px solid #f1f4f8;">
+                    <tr style="border-bottom: 1px solid #f1f4f8; {{ $clientSubmittedRef ? 'background: #f0f9ff;' : '' }}">
                         <td style="padding: 0.6rem 0.75rem;">
                             <div style="font-weight: 700; color: #151e32;">
                                 <a href="{{ route('staff.leases.show', $payment->lease_id) }}" style="text-decoration:none; color:inherit;">
@@ -134,16 +155,15 @@
                         </td>
                         <td style="padding: 0.6rem 0.75rem;">
                             @php
-                                $statusStyle = match ($payment->status) {
-                                    'paid'     => 'background: #e5f5ec; color: #33825a;',
-                                    'overdue'  => 'background: #ffdad6; color: #ba1a1a;',
-                                    'failed'   => 'background: #ffdad6; color: #ba1a1a;',
-                                    'refunded' => 'background: #f1f4f8; color: #71829e;',
-                                    default    => 'background: #fff6df; color: #b45309;',
+                                $statusStyle = match (true) {
+                                    $payment->status === 'paid' => 'background: #e5f5ec; color: #33825a;',
+                                    $isOverdue                  => 'background: #ffdad6; color: #ba1a1a;',
+                                    default                     => 'background: #fff6df; color: #b45309;',
                                 };
+                                $statusLabel = $payment->status === 'paid' ? 'paid' : ($isOverdue ? 'overdue' : $payment->status);
                             @endphp
                             <span style="font-size: 10px; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; text-transform: uppercase; {{ $statusStyle }}">
-                                {{ $payment->status }}
+                                {{ $statusLabel }}
                             </span>
                             @if($payment->paid_at)
                                 <div style="font-size: 10px; color: #71829e; margin-top: 2px;">
@@ -165,10 +185,28 @@
                                     Awaiting client method
                                 </span>
                             @else
+                                {{-- Client submitted payment reference indicator --}}
+                                @if ($clientSubmittedRef)
+                                    <div>
+                                        <span class="client-paid-badge">Client Reported Paid — Verify</span>
+                                    </div>
+                                    @if($payment->notes)
+                                        <div style="font-size: 11px; color: #475569; margin-bottom: 4px;">
+                                            Note: {{ $payment->notes }}
+                                        </div>
+                                    @endif
+                                @else
+                                    <div style="font-size: 11px; color: #71829e; margin-bottom: 4px;">
+                                        Waiting for client payment
+                                    </div>
+                                @endif
+
                                 <form method="POST" action="{{ route('staff.payments.mark-paid', $payment) }}" style="display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center;">
                                     @csrf
-                                    <input type="text" name="transaction_reference" placeholder="Transaction ref (optional)"
-                                           style="font-size:11px; padding:0.3rem 0.5rem; border:1px solid #ddd; border-radius:4px; width:130px;">
+                                    <input type="text" name="transaction_reference"
+                                           value="{{ $payment->transaction_reference }}"
+                                           placeholder="Transaction ref"
+                                           style="font-size:11px; padding:0.3rem 0.5rem; border:1px solid #ddd; border-radius:4px; width:140px;">
                                     <button type="submit" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 10px;">
                                         Confirm Paid
                                     </button>

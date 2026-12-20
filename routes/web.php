@@ -132,6 +132,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Lease
         Route::post('/leases/{lease}/sign', [\App\Http\Controllers\Client\PropertyController::class, 'signLease'])->name('leases.sign');
 
+        // Leased Properties & Payments
+        Route::get('/payments', [\App\Http\Controllers\Client\PaymentController::class, 'index'])->name('payments.index');
+        Route::get('/payments/{lease}', [\App\Http\Controllers\Client\PaymentController::class, 'show'])->name('payments.show');
+        Route::post('/payments/{payment}/submit', [\App\Http\Controllers\Client\PaymentController::class, 'submitPayment'])->name('payments.submit');
+
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/create', [SupportTicketController::class, 'create'])->name('inquiries.create');

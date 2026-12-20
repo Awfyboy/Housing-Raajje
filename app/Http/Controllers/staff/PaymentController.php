@@ -28,17 +28,30 @@ class PaymentController extends Controller
                       ->orWhereHas('lease.property', fn ($p) => $p->where('title', 'like', "%{$search}%"));
                 });
             })
-            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByRaw("
+                CASE
+                    WHEN status = 'pending' AND transaction_reference IS NOT NULL AND transaction_reference != '' THEN 0
+                    WHEN status = 'overdue' THEN 1
+                    WHEN status = 'pending' THEN 2
+                    ELSE 3
+                END
+            ")
             ->orderBy('due_date')
             ->paginate(15)
             ->withQueryString();
 
-        // Summary stats for this branch
+        // Base query for branch stats
         $baseQuery = Payment::whereHas('lease.property', fn ($q) => $q->where('branch_id', $branchId));
+
         $stats = [
             'collected' => (clone $baseQuery)->where('status', Payment::STATUS_PAID)->sum('amount'),
             'pending'   => (clone $baseQuery)->where('status', Payment::STATUS_PENDING)->sum('amount'),
             'overdue'   => (clone $baseQuery)->where('status', Payment::STATUS_OVERDUE)->sum('amount'),
+            'awaiting_verification' => (clone $baseQuery)
+                ->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])
+                ->whereNotNull('transaction_reference')
+                ->where('transaction_reference', '!=', '')
+                ->sum('amount'),
         ];
 
         return view('staff.payments.index', compact('payments', 'stats'));
@@ -59,8 +72,15 @@ class PaymentController extends Controller
             return back()->with('error', 'This payment is already marked as paid.');
         }
 
+        if ($payment->lease->status !== \App\Models\Entity\Lease::STATUS_ACTIVE) {
+            return back()->with('error', 'Lease must be fully signed (active) before confirming payments.');
+        }
+
+        if (!$payment->payment_method) {
+            return back()->with('error', 'Client has not selected a payment method yet.');
+        }
+
         $data = $request->validate([
-            'payment_method'        => 'required|string|max:100',
             'transaction_reference' => [
                 'nullable', 'string', 'max:255',
                 Rule::unique('payments', 'transaction_reference')->ignore($payment->id),
@@ -71,21 +91,20 @@ class PaymentController extends Controller
         $payment->update([
             'status'                => Payment::STATUS_PAID,
             'paid_at'               => now(),
-            'payment_method'        => $data['payment_method'],
-            'transaction_reference' => $data['transaction_reference'] ?: null,
+            'transaction_reference' => $data['transaction_reference'] ?: $payment->transaction_reference,
             'notes'                 => $data['notes'] ?? $payment->notes,
             'recorded_by'           => Auth::id(),
         ]);
-        // Audit log
+
         AuditLog::create([
             'actor_id'    => Auth::id(),
-            'action'      => 'RECORD_PAYMENT',
+            'action'      => 'CONFIRM_PAYMENT',
             'entity_type' => 'Payment',
             'entity_id'   => $payment->id,
-            'description' => "Marked payment #{$payment->id} ({$payment->payment_type}) of MVR {$payment->amount} as paid.",
+            'description' => "Confirmed payment #{$payment->id} ({$payment->payment_type}) of MVR {$payment->amount} as paid.",
             'ip_address'  => request()->ip(),
         ]);
 
-        return back()->with('status', 'Payment marked as paid successfully.');
+        return back()->with('status', 'Payment confirmed as received.');
     }
 }
