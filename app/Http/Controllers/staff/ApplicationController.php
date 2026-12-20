@@ -25,7 +25,7 @@ class ApplicationController extends Controller
             ->when($request->input('search'), function ($q, $search) {
                 $q->where(function ($q) use ($search) {
                     $q->whereHas('property', fn ($p) => $p->where('title', 'like', "%{$search}%"))
-                      ->orWhereHas('client.user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
+                        ->orWhereHas('client.user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
                 });
             })
             // filter by application status (pending / approved / rejected)
@@ -72,12 +72,7 @@ class ApplicationController extends Controller
             ? DB::table('viewing_feedback')->where('viewing_id', $viewing->id)->first()
             : null;
 
-        // Approval requires a completed viewing (with client or staff-only)
-        $canApprove = $application->status === 'pending'
-            && $viewing
-            && $viewing->status === 'completed';
-
-        return view('staff.applications.show', compact('application', 'viewing', 'feedback', 'canApprove'));
+        return view('staff.applications.show', compact('application', 'viewing', 'feedback'));
     }
 
     // approve a pending application
@@ -91,19 +86,9 @@ class ApplicationController extends Controller
             return back()->with('error', 'This application has already been reviewed.');
         }
 
-        // re-check the viewing gate on the server side as well
-        $viewing = DB::table('viewings')
-            ->where('application_id', $application->id)
-            ->orderByDesc('scheduled_at')
-            ->first();
-
-        if (!$viewing || $viewing->status !== 'completed') {
-            return back()->with('error', 'A completed viewing is required before approving.');
-        }
-
         // mark the application as approved and record who reviewed it
         $application->update([
-            'status'      => 'approved',
+            'status' => 'approved',
             'reviewed_by' => Auth::id(),
             'reviewed_at' => now(),
         ]);
@@ -130,9 +115,9 @@ class ApplicationController extends Controller
 
         // mark the application as rejected and record who reviewed it + the reason
         $application->update([
-            'status'           => 'rejected',
-            'reviewed_by'      => Auth::id(),
-            'reviewed_at'      => now(),
+            'status' => 'rejected',
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
             'rejection_reason' => $data['rejection_reason'] ?? null,
         ]);
 
