@@ -8,6 +8,8 @@ use App\Models\Entity\AuditLog;
 use App\Models\Entity\Branch;
 use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
+use App\Models\Entity\Viewing;
+use App\Models\Entity\ViewingFeedback;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -145,9 +147,51 @@ class PropertyController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $property->load('registrations');
+        $property->load(['registrations', 'branch']);
 
-        return view('owner.properties.show', compact('property'));
+        $completedViewings = Viewing::query()
+            ->where('status', Viewing::STATUS_COMPLETED)
+            ->whereNotNull('staff_id')
+            ->whereHas('application', fn ($query) => $query->where('property_id', $property->id));
+
+        $totalViewings = (clone $completedViewings)->count();
+
+        $reasonCounts = ViewingFeedback::query()
+            ->where('interested', false)
+            ->whereNotNull('reason_category')
+            ->whereHas('viewing', function ($query) use ($property): void {
+                $query->where('status', Viewing::STATUS_COMPLETED)
+                    ->whereNotNull('staff_id')
+                    ->whereHas('application', fn ($applicationQuery) => $applicationQuery->where('property_id', $property->id));
+            })
+            ->selectRaw('reason_category, COUNT(*) as total')
+            ->groupBy('reason_category')
+            ->pluck('total', 'reason_category');
+
+        $viewingReasonStats = collect(ViewingFeedback::REJECTION_REASONS)
+            ->map(function (string $label, string $reason) use ($reasonCounts, $totalViewings): array {
+                $count = (int) $reasonCounts->get($reason, 0);
+
+                return [
+                    'label' => $label,
+                    'count' => $count,
+                    'percentage' => $totalViewings > 0 ? round(($count / $totalViewings) * 100, 1) : 0,
+                ];
+            })
+            ->filter(fn (array $stat): bool => $stat['count'] > 0)
+            ->values();
+
+        $viewingTimeline = (clone $completedViewings)
+            ->with(['feedback'])
+            ->orderByRaw('COALESCE(completed_at, scheduled_at) DESC')
+            ->paginate(10, ['*'], 'viewings_page');
+
+        return view('owner.properties.show', compact(
+            'property',
+            'totalViewings',
+            'viewingReasonStats',
+            'viewingTimeline'
+        ));
     }
 
     // Show the edit form for rejected/pending properties

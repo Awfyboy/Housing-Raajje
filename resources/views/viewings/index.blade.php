@@ -10,7 +10,7 @@
     )->sortBy('scheduled_at')->values();
     $pastViewings = $viewings->reject(fn ($viewing) =>
         in_array($viewing->status, ['scheduled', 'confirmed'], true) && $viewing->scheduled_at->isFuture()
-    )->sortByDesc('scheduled_at')->values();
+    )->sortByDesc(fn ($viewing) => ($viewing->completed_at ?? $viewing->scheduled_at)->timestamp)->values();
 @endphp
 
 <div class="{{ $containerClass }}">
@@ -25,12 +25,22 @@
 
     <section class="mb-4">
         <h2 class="h4 fw-bold mb-3">Upcoming Viewings</h2>
-        @include('viewings.partials.list', ['viewings' => $upcomingViewings, 'showClient' => $showClient])
+        @include('viewings.partials.list', [
+            'viewings' => $upcomingViewings,
+            'rejectionReasons' => $rejectionReasons,
+            'showClient' => $showClient,
+            'canManageFeedback' => $canManageFeedback,
+        ])
     </section>
 
     <section>
         <h2 class="h4 fw-bold mb-3">Past and Finished</h2>
-        @include('viewings.partials.list', ['viewings' => $pastViewings, 'showClient' => $showClient])
+        @include('viewings.partials.list', [
+            'viewings' => $pastViewings,
+            'rejectionReasons' => $rejectionReasons,
+            'showClient' => $showClient,
+            'canManageFeedback' => $canManageFeedback,
+        ])
     </section>
 </div>
 @endsection

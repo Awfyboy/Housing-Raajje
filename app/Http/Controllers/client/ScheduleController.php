@@ -7,6 +7,7 @@ use App\Models\Entity\Application;
 use App\Models\Entity\AuditLog;
 use App\Models\Entity\Property;
 use App\Models\Entity\Viewing;
+use App\Models\Entity\ViewingFeedback;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,9 @@ class ScheduleController extends Controller
             'pageDescription' => 'Track your upcoming viewings and application decisions.',
             'containerClass' => 'container-xxl px-3 px-lg-4 py-4 py-lg-5',
             'viewings' => $viewings,
+            'rejectionReasons' => ViewingFeedback::REJECTION_REASONS,
             'showClient' => false,
+            'canManageFeedback' => false,
         ]);
     }
 

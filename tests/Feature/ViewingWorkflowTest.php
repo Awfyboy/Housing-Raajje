@@ -191,6 +191,217 @@ class ViewingWorkflowTest extends TestCase
             ->assertSee($staffUser->name);
     }
 
+    public function test_assigned_staff_can_complete_viewing_and_record_feedback_visible_to_client_and_owner(): void
+    {
+        $branch = Branch::create([
+            'name' => 'Malé Branch',
+            'location' => 'male',
+            'address' => 'Malé',
+        ]);
+        $client = Client::factory()->create();
+        $owner = Owner::factory()->create();
+        $property = $this->createProperty($owner, 'Feedback Home', $branch);
+        $application = $this->makeApplication($client, $property);
+        $staffUser = User::factory()->staff()->create(['branch_id' => $branch->id]);
+        $staff = Staff::create([
+            'user_id' => $staffUser->id,
+            'employee_number' => 'STAFF-FEEDBACK-001',
+            'employment_status' => Staff::STATUS_ACTIVE,
+        ]);
+        $viewing = Viewing::create([
+            'application_id' => $application->id,
+            'scheduled_by' => $client->user_id,
+            'staff_id' => $staff->id,
+            'scheduled_at' => now()->addHour(),
+            'status' => Viewing::STATUS_CONFIRMED,
+        ]);
+        $this->actingAs($staffUser)
+            ->get(route('staff.viewings.index'))
+            ->assertOk()
+            ->assertSee('Mark Completed')
+            ->assertDontSee('Record Client Feedback');
+
+        $this->post(route('staff.viewings.feedback', $viewing), [
+            'feedback' => [
+                $viewing->id => [
+                    'rating' => 4,
+                    'interested' => '1',
+                    'comments' => 'The client liked the property.',
+                ],
+            ],
+        ])->assertForbidden();
+
+        $this->post(route('staff.viewings.complete', $viewing))
+            ->assertRedirect(route('staff.viewings.index'));
+
+        $this->assertDatabaseHas('viewings', [
+            'id' => $viewing->id,
+            'status' => Viewing::STATUS_COMPLETED,
+        ]);
+        $this->assertTrue($viewing->fresh()->completed_at->isToday());
+        $this->assertTrue($viewing->fresh()->scheduled_at->isFuture());
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $staffUser->id,
+            'action' => 'COMPLETE_VIEWING',
+            'entity_type' => 'Viewing',
+            'entity_id' => $viewing->id,
+        ]);
+
+        $this->get(route('staff.viewings.index'))
+            ->assertOk()
+            ->assertSee('Record Client Feedback');
+
+        $this->from(route('staff.viewings.index'))
+            ->post(route('staff.viewings.feedback', $viewing), [
+                'feedback' => [
+                    $viewing->id => [
+                        'rating' => 4,
+                        'interested' => '1',
+                        'reason_category' => 'too_expensive',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors("feedback.{$viewing->id}.reason_category");
+
+        $this->from(route('staff.viewings.index'))
+            ->post(route('staff.viewings.feedback', $viewing), [
+                'feedback' => [
+                    $viewing->id => [
+                        'rating' => 4,
+                        'interested' => '0',
+                        'comments' => 'The client liked the property but found it expensive.',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors("feedback.{$viewing->id}.reason_category");
+
+        $this->post(route('staff.viewings.feedback', $viewing), [
+            'feedback' => [
+                $viewing->id => [
+                    'rating' => 4,
+                    'interested' => '0',
+                    'reason_category' => 'too_expensive',
+                    'comments' => 'The client liked the property but found it expensive.',
+                ],
+            ],
+        ])->assertRedirect(route('staff.viewings.index'));
+
+        $this->assertDatabaseHas('viewing_feedback', [
+            'viewing_id' => $viewing->id,
+            'rating' => 4,
+            'interested' => 0,
+            'reason_category' => 'too_expensive',
+            'comments' => 'The client liked the property but found it expensive.',
+        ]);
+        $this->post(route('staff.viewings.feedback', $viewing), [
+            'feedback' => [
+                $viewing->id => [
+                    'rating' => 1,
+                    'interested' => '1',
+                    'comments' => 'Attempted to change feedback.',
+                ],
+            ],
+        ])->assertForbidden();
+
+        $this->actingAs($staffUser)
+            ->get(route('staff.viewings.index'))
+            ->assertOk()
+            ->assertSee('Feedback recorded. This completed viewing is locked.')
+            ->assertDontSee('Update Client Feedback')
+            ->assertDontSee('name="viewing-client-'.$viewing->id.'"', false);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $staffUser->id,
+            'action' => 'RECORD_VIEWING_FEEDBACK',
+            'entity_type' => 'Viewing',
+            'entity_id' => $viewing->id,
+        ]);
+
+        $this->actingAs($client->user)
+            ->get(route('client.schedule.index'))
+            ->assertOk()
+            ->assertSee('Past and Finished')
+            ->assertSee('Completed')
+            ->assertSee('Rating:')
+            ->assertSee('4/5')
+            ->assertSee('Interested:')
+            ->assertSee('No')
+            ->assertSee('Price: a little expensive')
+            ->assertSee('The client liked the property but found it expensive.')
+            ->assertDontSee('Record Client Feedback');
+
+        Viewing::create([
+            'application_id' => $application->id,
+            'scheduled_by' => $client->user_id,
+            'staff_id' => $staff->id,
+            'scheduled_at' => now()->subDays(2),
+            'completed_at' => now()->subDays(2),
+            'status' => Viewing::STATUS_COMPLETED,
+        ]);
+
+        $this->actingAs($owner->user)
+            ->get(route('owner.properties.show', $property))
+            ->assertOk()
+            ->assertSee('Total escorted viewings: 2')
+            ->assertSee('50%')
+            ->assertSee('Anonymized viewing timeline')
+            ->assertSee('Staff notes:')
+            ->assertDontSee($client->full_name);
+
+        $this->actingAs($owner->user)
+            ->get(route('owner.viewings.index'))
+            ->assertOk()
+            ->assertSee('Completed')
+            ->assertSee('Rating:')
+            ->assertSee('4/5')
+            ->assertSee('Interested:')
+            ->assertSee('No')
+            ->assertSee('Price: a little expensive')
+            ->assertSee('The client liked the property but found it expensive.')
+            ->assertDontSee('Record Client Feedback');
+    }
+
+    public function test_staff_cannot_complete_a_viewing_assigned_to_another_staff_member(): void
+    {
+        $branch = Branch::create([
+            'name' => 'Malé Branch',
+            'location' => 'male',
+            'address' => 'Malé',
+        ]);
+        $client = Client::factory()->create();
+        $owner = Owner::factory()->create();
+        $property = $this->createProperty($owner, 'Restricted Home', $branch);
+        $application = $this->makeApplication($client, $property);
+        $assignedUser = User::factory()->staff()->create(['branch_id' => $branch->id]);
+        $assignedStaff = Staff::create([
+            'user_id' => $assignedUser->id,
+            'employee_number' => 'STAFF-ASSIGNED-001',
+            'employment_status' => Staff::STATUS_ACTIVE,
+        ]);
+        $otherStaffUser = User::factory()->staff()->create(['branch_id' => $branch->id]);
+        Staff::create([
+            'user_id' => $otherStaffUser->id,
+            'employee_number' => 'STAFF-OTHER-001',
+            'employment_status' => Staff::STATUS_ACTIVE,
+        ]);
+        $viewing = Viewing::create([
+            'application_id' => $application->id,
+            'scheduled_by' => $client->user_id,
+            'staff_id' => $assignedStaff->id,
+            'scheduled_at' => now()->subHour(),
+            'status' => Viewing::STATUS_CONFIRMED,
+        ]);
+
+        $this->actingAs($otherStaffUser)
+            ->post(route('staff.viewings.complete', $viewing))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('viewings', [
+            'id' => $viewing->id,
+            'status' => Viewing::STATUS_CONFIRMED,
+        ]);
+    }
+
     public function test_client_cannot_request_a_viewing_for_another_clients_application(): void
     {
         $owner = Owner::factory()->create();

@@ -175,6 +175,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('staff')->name('staff.')->group(function () {
         Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
         Route::get('/viewings', [StaffViewingController::class, 'index'])->name('viewings.index');
+        Route::post('/viewings/{viewing}/complete', [StaffViewingController::class, 'complete'])->name('viewings.complete');
+        Route::post('/viewings/{viewing}/feedback', [StaffViewingController::class, 'saveFeedback'])->name('viewings.feedback');
 
         // Property Management
         Route::get('/properties', [StaffPropertyController::class, 'index'])->name('properties.index');
@@ -338,7 +340,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/leases', [\App\Http\Controllers\Admin\OperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [\App\Http\Controllers\Admin\OperationsController::class, 'payments'])->name('operations.payments');
         Route::get('/maintenance', [\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
-        
+
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
