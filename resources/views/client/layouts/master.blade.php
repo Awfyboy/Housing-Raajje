@@ -105,7 +105,8 @@
             color: var(--hr-accent);
         }
 
-        .icon-button:hover {
+        .icon-button:hover,
+        .icon-button:active {
             border-color: var(--hr-background);
             color: var(--hr-background);
         }
@@ -260,6 +261,12 @@
                             </div>
                         </div>
 
+                        <a class="icon-button @if(View::yieldContent('activeNav') === 'messages') active @endif" href="{{ route('client.messages.index') }}" aria-label="Messages">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                        </a>
+
                         <div class="dropdown d-none d-sm-block">
                             <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span class="profile-avatar">{{ strtoupper(substr(Auth::user()->name ?? 'Aishath', 0, 1)) }}{{ strtoupper(substr(strstr(Auth::user()->name ?? 'Aishath', ' ') ?: 'M', 1, 1)) }}</span>
@@ -312,12 +319,6 @@
                             <li class="nav-item">
                                 <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ url('/client/schedule') }}">
                                     Schedule
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'messages') active @endif" href="{{ url('/client/messages') }}">
-                                    Messages
                                 </a>
                             </li>
 
