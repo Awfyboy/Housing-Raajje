@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
+use App\Http\Controllers\Staff\MaintenanceController as StaffMaintenanceController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
@@ -193,6 +194,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/applications/{application}', [\App\Http\Controllers\Staff\ApplicationController::class, 'show'])->name('applications.show');
         Route::post('/applications/{application}/approve', [\App\Http\Controllers\Staff\ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('/applications/{application}/reject', [\App\Http\Controllers\Staff\ApplicationController::class, 'reject'])->name('applications.reject');
+
+        // Maintenance Requests
+        Route::get('/maintenance', [StaffMaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::get('/maintenance/create', [StaffMaintenanceController::class, 'create'])->name('maintenance.create');
+        Route::post('/maintenance', [StaffMaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::get('/maintenance/{maintenance}', [StaffMaintenanceController::class, 'show'])->name('maintenance.show');
+        Route::post('/maintenance/{maintenance}/resolve',[StaffMaintenanceController::class, 'resolve'])->name('maintenance.resolve');
+        Route::post('/maintenance/{maintenance}/reopen',[StaffMaintenanceController::class, 'reopen'])->name('maintenance.reopen');
 
         // Support tickets assigned to staff
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
