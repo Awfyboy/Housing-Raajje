@@ -190,6 +190,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Lease
         Route::get('/leases',         [\App\Http\Controllers\Owner\LeaseController::class, 'index'])->name('leases.index');
         Route::get('/leases/{lease}', [\App\Http\Controllers\Owner\LeaseController::class, 'show'])->name('leases.show');
+        Route::get('/leases', [\App\Http\Controllers\Owner\LeaseController::class, 'index'])
+            ->name('leases.index');
+
+        Route::get('/leases/{lease}', [\App\Http\Controllers\Owner\LeaseController::class, 'show'])
+            ->name('leases.show');
+
+        Route::post('/leases/{lease}/sign', [\App\Http\Controllers\Owner\LeaseController::class, 'sign'])
+            ->name('leases.sign');
         
         // Finance 
         Route::get('/finance',        [\App\Http\Controllers\Owner\FinanceController::class, 'index'])->name('finance.index');
