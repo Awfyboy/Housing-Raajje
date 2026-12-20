@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\DatabaseBackupController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
+use App\Http\Controllers\Staff\MaintenanceController as StaffMaintenanceController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
@@ -220,6 +221,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/applications/{application}/approve', [\App\Http\Controllers\Staff\ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('/applications/{application}/reject', [\App\Http\Controllers\Staff\ApplicationController::class, 'reject'])->name('applications.reject');
 
+        // Maintenance Requests
+        Route::get('/maintenance', [StaffMaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::get('/maintenance/create', [StaffMaintenanceController::class, 'create'])->name('maintenance.create');
+        Route::post('/maintenance', [StaffMaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::get('/maintenance/{maintenance}', [StaffMaintenanceController::class, 'show'])->name('maintenance.show');
+        Route::post('/maintenance/{maintenance}/resolve',[StaffMaintenanceController::class, 'resolve'])->name('maintenance.resolve');
+        Route::post('/maintenance/{maintenance}/reopen',[StaffMaintenanceController::class, 'reopen'])->name('maintenance.reopen');
         // Leases
         Route::get('/leases', [\App\Http\Controllers\Staff\LeaseController::class, 'index'])->name('leases.index');
         Route::get('/leases/create', [\App\Http\Controllers\Staff\LeaseController::class, 'create'])->name('leases.create');
@@ -306,7 +314,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/viewings', [BranchManagerOperationsController::class, 'viewings'])->name('operations.viewings');
         Route::get('/leases', [BranchManagerOperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [BranchManagerOperationsController::class, 'payments'])->name('operations.payments');
-        Route::get('/maintenance', [BranchManagerOperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/maintenance',[BranchManagerOperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/maintenance/{maintenance}', [BranchManagerOperationsController::class, 'showMaintenance'])->name('operations.maintenance.show');
         Route::get('/reports', [BranchManagerOperationsController::class, 'reports'])->name('operations.reports');
 
         // Support Tickets
@@ -370,8 +379,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/viewings', [\App\Http\Controllers\Admin\OperationsController::class, 'viewings'])->name('operations.viewings');
         Route::get('/leases', [\App\Http\Controllers\Admin\OperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [\App\Http\Controllers\Admin\OperationsController::class, 'payments'])->name('operations.payments');
-        Route::get('/maintenance', [\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
-
+        Route::get('/maintenance',[\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
+        Route::get('/maintenance/{maintenance}',[\App\Http\Controllers\Admin\OperationsController::class, 'showMaintenance'])->name('operations.maintenance.show');
+        
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
