@@ -50,6 +50,11 @@
            class="btn btn-sm rounded-pill px-3 {{ $currentStatus === 'rented' ? $activeClass : $inactiveClass }}">
             Rented
         </a>
+
+        <a href="{{ route('owner.properties.index', ['status' => 'unavailable']) }}"
+           class="btn btn-sm rounded-pill px-3 {{ $currentStatus === 'unavailable' ? $activeClass : $inactiveClass }}">
+            Unavailable / Maintenance
+        </a>
     </div>
 
     <div class="row g-4">

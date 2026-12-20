@@ -5,8 +5,11 @@
 @section('content')
 <div class="page-heading">
     <div class="mb-3">
-        <a href="{{ route('staff.properties.index') }}" class="btn btn-secondary px-3 py-2 rounded-pill fw-bold" style="font-size: 0.875rem;">
-            ← Back to Properties
+        @php
+            $backToRegistrations = request()->query('from') === 'registrations';
+        @endphp
+        <a href="{{ $backToRegistrations ? route('staff.properties.registrations') : route('staff.properties.index') }}" class="btn btn-secondary px-3 py-2 rounded-pill fw-bold" style="font-size: 0.875rem;">
+            ← Back to {{ $backToRegistrations ? 'Registrations' : 'Properties' }}
         </a>
     </div>
     <div class="d-flex justify-content-between align-items-end mt-2">
