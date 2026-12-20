@@ -120,6 +120,32 @@
         </article>
     </section>
 
+    @if (auth()->user()?->role === \App\Enums\UserRoles::ADMIN)
+        <section class="card mb-4">
+            <div class="card-heading d-flex justify-content-between align-items-center gap-3">
+                <div>
+                    <h2 class="card-title">Database Backup</h2>
+                    <p class="card-subtitle">Download a backup of the Housing 4 Raajje database.</p>
+                </div>
+                <span class="material-symbols-outlined" aria-hidden="true">database</span>
+            </div>
+
+            @if (session('error'))
+                <div class="alert alert-danger mt-3" role="alert">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            <form action="{{ route('admin.database-backup.download') }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-primary mt-3">
+                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                    Download Database Backup
+                </button>
+            </form>
+        </section>
+    @endif
+
     {{-- Recent activity (Real Data) --}}
     <section class="card activity-card">
         <div class="card-heading activity-heading">

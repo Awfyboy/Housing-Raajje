@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DatabaseBackupController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
@@ -122,7 +123,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Property market search
         Route::get('/properties', [ClientPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
-      
+
         // Applications
         Route::get('/applications', [ClientPropertyController::class, 'myApplications'])->name('applications.index');
         Route::get('/applications/{application}', [ClientPropertyController::class, 'showApplication'])->name('applications.show');
@@ -178,7 +179,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/property-registrations', [StaffPropertyController::class, 'registrations'])->name('properties.registrations');
         Route::post('/properties/{property}/approve', [StaffPropertyController::class, 'approve'])->name('properties.approve');
         Route::post('/properties/{property}/reject', [StaffPropertyController::class, 'reject'])->name('properties.reject');
-        
+
         // Property Matching
         Route::get('/property-matching', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'index'])->name('property-matching.index');
         Route::post('/property-matching/{client}/confirm', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'confirm'])->name('property-matching.confirm');
@@ -214,7 +215,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/appointments/{viewing}/edit', [ReceptionistAppointmentController::class, 'edit'])->name('appointments.edit');
         Route::put('/appointments/{viewing}', [ReceptionistAppointmentController::class, 'update'])->name('appointments.update');
         Route::patch('/appointments/{viewing}/cancel', [ReceptionistAppointmentController::class, 'cancel'])->name('appointments.cancel');
-      
+
       // Branch support inbox
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
@@ -285,6 +286,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
     // Admin User Management Routes
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::post('/backups', [DatabaseBackupController::class, 'download'])->name('database-backup.download');
+
         // System-wide support tickets
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
         Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
@@ -332,7 +335,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/leases', [\App\Http\Controllers\Admin\OperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [\App\Http\Controllers\Admin\OperationsController::class, 'payments'])->name('operations.payments');
         Route::get('/maintenance', [\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
-        
+
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
