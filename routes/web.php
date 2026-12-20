@@ -23,6 +23,7 @@ use App\Http\Controllers\BranchManager\OperationsController as BranchManagerOper
 use App\Http\Controllers\BranchManager\PropertyController as BranchManagerPropertyController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
 use App\Http\Controllers\Client\PropertyController as ClientPropertyController;
+use App\Http\Controllers\Client\MessageController as ClientMessageController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -136,6 +137,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
         Route::post('/inquiries/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('inquiries.reply');
         Route::post('/inquiries/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('inquiries.reopen');
+
+        // Messages
+        Route::get('/messages', [ClientMessageController::class, 'index'])->name('messages.index');
 
         // Dummy pages - use this as reference/ improve from it 
         //Route::view('/schedule', 'client.schedule.index')->name('schedule');
