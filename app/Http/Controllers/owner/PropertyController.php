@@ -64,6 +64,7 @@ class PropertyController extends Controller
             'address' => 'required|string|max:255',
             'location' => 'required|string|max:255',
             'monthly_rent' => 'required|numeric|min:0',
+            'image' => 'nullable|image|max:2048',
         ]);
 
         // --- AUTOMATIC BRANCH MATCHING ---
@@ -83,6 +84,19 @@ class PropertyController extends Controller
             $branch = Branch::where('name', 'like', '%Malé%')->first() ?? Branch::first();
         }
 
+        // --- IMAGE UPLOAD ---
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $filename = 'property_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $destDir = public_path('images/properties');
+            if (!is_dir($destDir)) {
+                mkdir($destDir, 0755, true);
+            }
+            $file->move($destDir, $filename);
+            $imagePath = 'images/properties/' . $filename;
+        }
+
         try {
             DB::beginTransaction();
 
@@ -91,10 +105,11 @@ class PropertyController extends Controller
                 'owner_id' => $owner->id,
                 'branch_id' => $branch->id,
                 'title' => $data['title'],
-                'description' => $data['description'],
+                'description' => $data['description'] ?? null,
+                'image_path' => $imagePath,
                 'property_type' => $data['property_type'],
                 'bedrooms' => $data['bedrooms'],
-                'bathrooms' => $data['bathrooms'],
+                'bathrooms' => $data['bathrooms'] ?? null,
                 'address' => $data['address'],
                 'location' => $data['location'],
                 'monthly_rent' => $data['monthly_rent'],
@@ -174,6 +189,7 @@ class PropertyController extends Controller
             'address' => 'required|string|max:255',
             'location' => 'required|string|max:255',
             'monthly_rent' => 'required|numeric|min:0',
+            'image' => 'nullable|image|max:2048',
         ]);
 
         // Re-run the branch matching
@@ -188,6 +204,19 @@ class PropertyController extends Controller
             }
         })->first() ?? Branch::where('name', 'like', '%Malé%')->first() ?? Branch::first();
 
+        // --- IMAGE UPLOAD (only if a new file is provided) ---
+        $imagePath = $property->image_path;
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $filename = 'property_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $destDir = public_path('images/properties');
+            if (!is_dir($destDir)) {
+                mkdir($destDir, 0755, true);
+            }
+            $file->move($destDir, $filename);
+            $imagePath = 'images/properties/' . $filename;
+        }
+
         try {
             DB::beginTransaction();
 
@@ -195,10 +224,11 @@ class PropertyController extends Controller
             $property->update([
                 'branch_id' => $branch->id,
                 'title' => $data['title'],
-                'description' => $data['description'],
+                'description' => $data['description'] ?? null,
+                'image_path' => $imagePath,
                 'property_type' => $data['property_type'],
                 'bedrooms' => $data['bedrooms'],
-                'bathrooms' => $data['bathrooms'],
+                'bathrooms' => $data['bathrooms'] ?? null,
                 'address' => $data['address'],
                 'location' => $data['location'],
                 'monthly_rent' => $data['monthly_rent'],

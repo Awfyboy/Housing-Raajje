@@ -69,6 +69,7 @@ class PropertyFactory extends Factory
             'branch_id'     => $branchId,
             'title'         => "{$houseName} — {$bedrooms}-Bedroom " . ucfirst($propertyType),
             'description'   => $this->faker->paragraph(2),
+            'image_path'    => $this->faker->randomElement(Property::DEFAULT_IMAGES),
             'address'       => $fullAddress,
             'location'      => $location,
             'monthly_rent'  => $rent,

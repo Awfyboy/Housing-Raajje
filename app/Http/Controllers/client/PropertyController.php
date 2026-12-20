@@ -23,8 +23,8 @@ class PropertyController extends Controller
             $searchTerm = $request->q;
             $query->where(function ($q) use ($searchTerm) {
                 $q->where('title', 'like', "%{$searchTerm}%")
-                  ->orWhere('location', 'like', "%{$searchTerm}%")
-                  ->orWhere('address', 'like', "%{$searchTerm}%");
+                    ->orWhere('location', 'like', "%{$searchTerm}%")
+                    ->orWhere('address', 'like', "%{$searchTerm}%");
             });
         }
 
@@ -43,7 +43,7 @@ class PropertyController extends Controller
         if ($request->filled('bedrooms')) {
             $query->where('bedrooms', '>=', $request->bedrooms);
         }
-        
+
         // Max rent filter
         if ($request->filled('max_rent')) {
             $query->where('monthly_rent', '<=', $request->max_rent);
@@ -94,7 +94,7 @@ class PropertyController extends Controller
     {
         $client = Auth::user()->clientProfile;
 
-        if (!$client) {
+        if (! $client) {
             abort(403, 'You do not have a Client profile.');
         }
 
@@ -111,7 +111,7 @@ class PropertyController extends Controller
     {
         $client = Auth::user()->clientProfile;
 
-        if (!$client || $application->client_id !== $client->id) {
+        if (! $client || $application->client_id !== $client->id) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -125,7 +125,7 @@ class PropertyController extends Controller
     {
         $client = Auth::user()->clientProfile;
 
-        if (!$client) {
+        if (! $client) {
             abort(403, 'You do not have a Client profile.');
         }
 
@@ -160,26 +160,29 @@ class PropertyController extends Controller
 
             // Audit Log
             AuditLog::create([
-                'actor_id'    => auth()->id(),
-                'action'      => 'SUBMIT_APPLICATION',
+                'actor_id' => auth()->id(),
+                'action' => 'SUBMIT_APPLICATION',
                 'entity_type' => 'Application',
-                'entity_id'   => $application->id,
+                'entity_id' => $application->id,
                 'description' => "Applied for property: {$property->title}.",
-                'details'     => [
-                    'client_id'   => $client->id,
+                'details' => [
+                    'client_id' => $client->id,
                     'property_id' => $property->id,
                 ],
-                'ip_address'  => request()->ip(),
-                'user_agent'  => request()->userAgent(),
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
             ]);
 
             DB::commit();
 
-            return back()->with('success', 'Your application has been submitted! Our staff will review it shortly.');
+            return back()
+                ->with('success', 'Your application has been submitted! Our staff will review it shortly.')
+                ->with('application_submitted', true);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Something went wrong: ' . $e->getMessage());
+
+            return back()->with('error', 'Something went wrong: '.$e->getMessage());
         }
     }
 
@@ -188,11 +191,11 @@ class PropertyController extends Controller
     {
         $client = Auth::user()->clientProfile;
 
-        if (!$client || $application->client_id !== $client->id) {
+        if (! $client || $application->client_id !== $client->id) {
             abort(403, 'Unauthorized action.');
         }
 
-        if (!in_array($application->status, [Application::STATUS_PENDING, Application::STATUS_UNDER_REVIEW])) {
+        if (! in_array($application->status, [Application::STATUS_PENDING, Application::STATUS_UNDER_REVIEW])) {
             return back()->with('error', 'You can only withdraw pending applications.');
         }
 
@@ -202,17 +205,17 @@ class PropertyController extends Controller
 
         // Audit Log: Application Withdrawn
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'WITHDRAW_APPLICATION',
+            'actor_id' => auth()->id(),
+            'action' => 'WITHDRAW_APPLICATION',
             'entity_type' => 'Application',
-            'entity_id'   => $application->id,
+            'entity_id' => $application->id,
             'description' => "Withdrew application for property: {$application->property->title}.",
-            'details'     => [
-                'client_id'   => $client->id,
+            'details' => [
+                'client_id' => $client->id,
                 'property_id' => $application->property_id,
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
 
         return back()->with('success', 'Application withdrawn successfully.');

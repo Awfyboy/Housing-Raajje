@@ -18,17 +18,23 @@
         </div>
     </div>
 
+    <!-- Property Image -->
+    <div class="hr-card mb-4 p-0" style="overflow:hidden;">
+        <img src="{{ $property->image_url }}"
+             alt="{{ $property->title }}"
+             style="width:100%; max-height:420px; object-fit:cover; display:block;">
+    </div>
+
     <!-- Alerts -->
     @php
         $latestReg = $property->registrations->sortByDesc('submitted_at')->first();
     @endphp
-    
+
     @if($latestReg && $latestReg->status === 'rejected')
         <div class="alert alert-danger mb-4">
             <h5 class="alert-heading fw-bold">Registration Rejected</h5>
             <p class="mb-3">Reason: {{ $latestReg->rejection_reason ?? 'No reason provided.' }}</p>
-            
-            {{-- NEW: Action buttons for rejected properties --}}
+
             <div class="d-flex gap-2">
                 <a href="{{ route('owner.properties.edit', $property) }}" class="btn btn-sm btn-dark fw-bold">
                     Edit & Resubmit
@@ -52,9 +58,9 @@
             <div class="hr-card">
                 <h3 class="hr-card-title mb-3">Property Details</h3>
                 <p class="text-muted-custom">{{ $property->description ?? 'No description provided.' }}</p>
-                
+
                 <hr class="my-4">
-                
+
                 <div class="row g-3">
                     <div class="col-6 col-md-3">
                         <p class="eyebrow mb-1">Rent</p>
@@ -75,7 +81,7 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="col-12 col-md-4">
             <div class="hr-card">
                 <h3 class="hr-card-title mb-3">Location</h3>

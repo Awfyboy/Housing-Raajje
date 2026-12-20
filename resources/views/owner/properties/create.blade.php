@@ -14,9 +14,9 @@
     </div>
 
     <div class="hr-card">
-        <form action="{{ route('owner.properties.store') }}" method="POST">
+        <form action="{{ route('owner.properties.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
-            
+
             <div class="row g-4">
                 <!-- Title & Type -->
                 <div class="col-12 col-md-8">
@@ -66,6 +66,14 @@
                     <label class="form-label fw-bold small">Target Monthly Rent (MVR)</label>
                     <input type="number" name="monthly_rent" class="form-control" value="{{ old('monthly_rent') }}" min="0" step="0.01" required>
                     @error('monthly_rent') <span class="text-danger small">{{ $message }}</span> @enderror
+                </div>
+
+                <!-- Property Image -->
+                <div class="col-12">
+                    <label class="form-label fw-bold small">Property Image</label>
+                    <input type="file" name="image" class="form-control" accept="image/*">
+                    <div class="form-text small text-muted-custom mt-1">Optional. Max 2MB. A default image will be used if omitted.</div>
+                    @error('image') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
 
                 <!-- Description -->

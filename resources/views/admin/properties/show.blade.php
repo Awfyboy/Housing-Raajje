@@ -15,6 +15,10 @@
     .history-table td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--border); }
     .history-table th { font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); background:var(--surface-soft); }
     .history-table tr:last-child td { border-bottom:0; }
+
+    /* ---------- Property hero image ---------- */
+    .property-hero-card { padding:0; overflow:hidden; margin-bottom:18px; }
+    .property-hero-card img { width:100%; max-height:420px; object-fit:cover; display:block; }
 </style>
 @endpush
 
@@ -31,6 +35,12 @@
         <span class="material-symbols-outlined" style="font-size:16px;">arrow_back</span>
         Back to properties
     </a>
+
+    {{-- ---------- Property image ---------- --}}
+    <div class="card property-hero-card">
+        <img src="{{ $property->image_url }}"
+             alt="{{ $property->title }}">
+    </div>
 
     {{-- ---------- Flash messages (success / error from approve/reject/delete) ---------- --}}
     @if (session('success'))

@@ -18,6 +18,13 @@
     </div>
 </div>
 
+{{-- Property image --}}
+<div class="card mb-4" style="overflow:hidden; padding:0;">
+    <img src="{{ $property->image_url }}"
+         alt="{{ $property->title }}"
+         style="width:100%; max-height:420px; object-fit:cover; display:block;">
+</div>
+
 @if (session('status'))
     <div class="alert alert-success mb-4">{{ session('status') }}</div>
 @endif
@@ -131,7 +138,7 @@
             Submitted {{ optional($pending->submitted_at)->diffForHumans() }} by {{ $pending->submitter?->name ?? '—' }}.
         </p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            
+
             {{-- Approve Form --}}
             <form method="POST" action="{{ route('staff.properties.approve', $property) }}">
                 @csrf
@@ -149,7 +156,7 @@
                     Reject
                 </button>
             </form>
-            
+
         </div>
     </div>
 @endif

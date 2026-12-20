@@ -75,7 +75,7 @@
     {{-- Hero Image --}}
     <div class="mb-4 position-relative">
         <img
-            src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"
+            src="{{ $property->image_url }}"
             alt="{{ $property->title }}"
             class="property-hero"
         >
@@ -186,9 +186,11 @@
                     @auth
                         {{-- If they already applied, show "Already Applied" state --}}
                         @if($hasApplied)
-                            <div class="alert alert-info small py-2 mb-2">
-                                You've already applied for this property.
-                            </div>
+                            @unless (session('application_submitted'))
+                                <div class="alert alert-info small py-2 mb-2">
+                                    You've already applied for this property.
+                                </div>
+                            @endunless
                             <a href="{{ route('client.applications.index') }}" class="btn btn-outline-secondary py-3 w-100">
                                 View My Application →
                             </a>
