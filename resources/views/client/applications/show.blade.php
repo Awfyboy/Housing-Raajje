@@ -1,7 +1,7 @@
 @extends('client.layouts.master')
 
 @section('title', 'Application Details')
-@section('activeNav', 'home')
+@section('activeNav', 'applications')
 
 @section('content')
 <div class="container-xxl px-3 px-lg-4 py-5">

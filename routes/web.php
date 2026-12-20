@@ -240,19 +240,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         //Operations Oversight
         Route::get('/applications', [BranchManagerOperationsController::class, 'applications'])->name('operations.applications');
+        Route::get('/applications/{application}', [BranchManagerOperationsController::class, 'showApplication'])->name('operations.applications.show');
         Route::get('/viewings', [BranchManagerOperationsController::class, 'viewings'])->name('operations.viewings');
         Route::get('/leases', [BranchManagerOperationsController::class, 'leases'])->name('operations.leases');
         Route::get('/payments', [BranchManagerOperationsController::class, 'payments'])->name('operations.payments');
         Route::get('/maintenance', [BranchManagerOperationsController::class, 'maintenance'])->name('operations.maintenance');
         Route::get('/reports', [BranchManagerOperationsController::class, 'reports'])->name('operations.reports');
 
-        // Branch support tickets
+        // Support Tickets
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
         Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
         Route::post('/support/{ticket}/messages', [SupportTicketController::class, 'reply'])->name('support.reply');
         Route::post('/support/{ticket}/assignment', [SupportTicketController::class, 'assign'])->name('support.assign');
         Route::post('/support/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('support.status');
         Route::post('/support/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('support.reopen');
+    });
     });
 
     // Admin Dashboard
@@ -299,6 +301,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
         Route::delete('/properties/{property}', [PropertyController::class, 'destroy'])->name('properties.destroy');
 
+        //Operations
+        Route::get('/applications', [\App\Http\Controllers\Admin\OperationsController::class, 'applications'])->name('operations.applications');
+        Route::get('/applications/{application}', [\App\Http\Controllers\Admin\OperationsController::class, 'showApplication'])->name('operations.applications.show');
+        Route::get('/viewings', [\App\Http\Controllers\Admin\OperationsController::class, 'viewings'])->name('operations.viewings');
+        Route::get('/leases', [\App\Http\Controllers\Admin\OperationsController::class, 'leases'])->name('operations.leases');
+        Route::get('/payments', [\App\Http\Controllers\Admin\OperationsController::class, 'payments'])->name('operations.payments');
+        Route::get('/maintenance', [\App\Http\Controllers\Admin\OperationsController::class, 'maintenance'])->name('operations.maintenance');
+        
         //Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
