@@ -14,7 +14,7 @@
         <h2 class="card-title">Conversations</h2>
 
         <form method="GET" action="{{ route('staff.messages.index') }}" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Search property, client or owner..."
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="Search property or user..."
                    style="padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #ddd; min-width: 240px;">
 
             <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 12px;">Search</button>
