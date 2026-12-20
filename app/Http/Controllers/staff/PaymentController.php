@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Http\Controllers\Staff;
+
+use App\Http\Controllers\Controller;
+use App\Models\Entity\AuditLog;
+use App\Models\Entity\Payment;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
+class PaymentController extends Controller
+{
+    // List payments for leases in staff's branch
+    public function index(Request $request)
+    {
+        $branchId = Auth::user()->branch_id;
+
+        $payments = Payment::query()
+            ->with(['lease.property', 'lease.client.user', 'recordedBy'])
+            ->whereHas('lease.property', fn ($q) => $q->where('branch_id', $branchId))
+            ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->input('type'), fn ($q, $t) => $q->where('payment_type', $t))
+            ->when($request->input('search'), function ($q, $search) {
+                $q->where(function ($q) use ($search) {
+                    $q->where('transaction_reference', 'like', "%{$search}%")
+                      ->orWhereHas('lease', fn ($l) => $l->where('lease_number', 'like', "%{$search}%"))
+                      ->orWhereHas('lease.property', fn ($p) => $p->where('title', 'like', "%{$search}%"));
+                });
+            })
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->orderBy('due_date')
+            ->paginate(15)
+            ->withQueryString();
+
+        // Summary stats for this branch
+        $baseQuery = Payment::whereHas('lease.property', fn ($q) => $q->where('branch_id', $branchId));
+        $stats = [
+            'collected' => (clone $baseQuery)->where('status', Payment::STATUS_PAID)->sum('amount'),
+            'pending'   => (clone $baseQuery)->where('status', Payment::STATUS_PENDING)->sum('amount'),
+            'overdue'   => (clone $baseQuery)->where('status', Payment::STATUS_OVERDUE)->sum('amount'),
+        ];
+
+        return view('staff.payments.index', compact('payments', 'stats'));
+    }
+
+    // Mark a pending/overdue payment as paid
+    public function markPaid(Request $request, Payment $payment)
+    {
+        $branchId = Auth::user()->branch_id;
+
+        abort_unless(
+            $payment->lease && $payment->lease->property && $payment->lease->property->branch_id === $branchId,
+            403,
+            'Unauthorized branch access.'
+        );
+
+        if ($payment->status === Payment::STATUS_PAID) {
+            return back()->with('error', 'This payment is already marked as paid.');
+        }
+
+        $data = $request->validate([
+            'payment_method'        => 'required|string|max:100',
+            'transaction_reference' => [
+                'nullable', 'string', 'max:255',
+                Rule::unique('payments', 'transaction_reference')->ignore($payment->id),
+            ],
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $payment->update([
+            'status'                => Payment::STATUS_PAID,
+            'paid_at'               => now(),
+            'payment_method'        => $data['payment_method'],
+            'transaction_reference' => $data['transaction_reference'] ?: null,
+            'notes'                 => $data['notes'] ?? $payment->notes,
+            'recorded_by'           => Auth::id(),
+        ]);
+        // Audit log
+        AuditLog::create([
+            'actor_id'    => Auth::id(),
+            'action'      => 'RECORD_PAYMENT',
+            'entity_type' => 'Payment',
+            'entity_id'   => $payment->id,
+            'description' => "Marked payment #{$payment->id} ({$payment->payment_type}) of MVR {$payment->amount} as paid.",
+            'ip_address'  => request()->ip(),
+        ]);
+
+        return back()->with('status', 'Payment marked as paid successfully.');
+    }
+}

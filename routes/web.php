@@ -194,6 +194,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/applications/{application}/approve', [\App\Http\Controllers\Staff\ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('/applications/{application}/reject', [\App\Http\Controllers\Staff\ApplicationController::class, 'reject'])->name('applications.reject');
 
+        // Leases
+        Route::get('/leases', [\App\Http\Controllers\Staff\LeaseController::class, 'index'])->name('leases.index');
+        Route::get('/leases/create', [\App\Http\Controllers\Staff\LeaseController::class, 'create'])->name('leases.create');
+        Route::post('/leases', [\App\Http\Controllers\Staff\LeaseController::class, 'store'])->name('leases.store');
+        Route::get('/leases/{lease}', [\App\Http\Controllers\Staff\LeaseController::class, 'show'])->name('leases.show');
+
+        // Payments
+        Route::get('/payments', [\App\Http\Controllers\Staff\PaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/{payment}/mark-paid', [\App\Http\Controllers\Staff\PaymentController::class, 'markPaid'])->name('payments.mark-paid');
+
         // Support tickets assigned to staff
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
         Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');

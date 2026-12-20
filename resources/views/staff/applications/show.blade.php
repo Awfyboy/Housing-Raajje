@@ -136,6 +136,37 @@
         <div style="font-size:13px; color:#ba1a1a; margin:2px 0 0; white-space:pre-wrap;">{{ $application->rejection_reason }}</div>
     @endif
 </div>
+{{-- Lease action: shown once the application is approved --}}
+@if ($application->status === 'approved')
+    @php
+        $existingLease = \App\Models\Entity\Lease::where('application_id', $application->id)->first();
+    @endphp
+
+    @if (!$existingLease)
+        <div class="card" style="margin-bottom:16px; padding:18px 20px; border-left:4px solid #33825a;">
+            <div style="font-size:15px; color:#151e32; margin-bottom:8px;">Application Approved</div>
+            <p style="font-size:13px; color:#71829e; margin-bottom:12px;">
+                This application is approved and ready for a lease agreement to be generated and sent for signatures.
+            </p>
+            <a href="{{ route('staff.leases.create', ['application' => $application->id]) }}"
+               class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:12px;">
+                Create Lease Agreement →
+            </a>
+        </div>
+    @else
+        <div class="card" style="margin-bottom:16px; padding:18px 20px; border-left:4px solid #33825a;">
+            <div style="font-size:15px; color:#151e32; margin-bottom:8px;">Lease Agreement</div>
+            <p style="font-size:13px; color:#71829e; margin-bottom:12px;">
+                Lease <strong>{{ $existingLease->lease_number }}</strong>
+                ({{ str_replace('_', ' ', $existingLease->status) }}) has been created for this application.
+            </p>
+            <a href="{{ route('staff.leases.show', $existingLease) }}"
+               class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:12px;">
+                View Lease Agreement →
+            </a>
+        </div>
+    @endif
+@endif
 {{-- Decision panel (only while pending) --}}
 @if ($application->status === 'pending')
     <div class="card" style="margin-bottom:16px; padding:18px 20px;">
