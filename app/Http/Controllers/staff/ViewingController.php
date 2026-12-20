@@ -48,9 +48,13 @@ class ViewingController extends Controller
         $this->authorizeAssignedViewing($viewing);
 
         abort_unless(
-            $viewing->status === Viewing::STATUS_COMPLETED,
+            in_array($viewing->status, [
+                Viewing::STATUS_SCHEDULED,
+                Viewing::STATUS_CONFIRMED,
+                Viewing::STATUS_COMPLETED,
+            ], true),
             403,
-            'Complete the viewing before recording feedback.'
+            'This viewing cannot be completed or have feedback recorded.'
         );
 
         $viewing->loadMissing(['application.reviewer', 'feedback', 'staff.user']);
@@ -66,44 +70,22 @@ class ViewingController extends Controller
         $this->authorizeAssignedViewing($viewing);
 
         abort_unless(
-            in_array($viewing->status, [Viewing::STATUS_SCHEDULED, Viewing::STATUS_CONFIRMED], true),
+            in_array($viewing->status, [
+                Viewing::STATUS_SCHEDULED,
+                Viewing::STATUS_CONFIRMED,
+            ], true),
             403,
             'Only scheduled or confirmed viewings can be marked completed.'
         );
-        DB::transaction(function () use ($request, $viewing): void {
-            $viewing->update([
-                'status' => Viewing::STATUS_COMPLETED,
-                'completed_at' => now(),
-            ]);
-
-            AuditLog::create([
-                'actor_id' => Auth::id(),
-                'action' => 'COMPLETE_VIEWING',
-                'entity_type' => 'Viewing',
-                'entity_id' => $viewing->id,
-                'description' => 'Staff '.Auth::user()->name." marked viewing #{$viewing->id} for {$viewing->application->client->full_name} as completed.",
-                'details' => [
-                    'application_id' => $viewing->application_id,
-                    'completed_at' => $viewing->completed_at->toIso8601String(),
-                ],
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
-        });
 
         return redirect()->route('staff.viewings.feedback.show', $viewing)
-            ->with('status', 'Viewing completed. Record the client feedback below.');
+            ->with('status', 'Please record the client feedback to complete this viewing.');
     }
 
     public function saveFeedback(Request $request, Viewing $viewing): RedirectResponse
     {
         $this->authorizeAssignedViewing($viewing);
 
-        abort_unless(
-            $viewing->status === Viewing::STATUS_COMPLETED,
-            403,
-            'Client feedback can only be recorded for completed viewings.'
-        );
         abort_if(
             $viewing->feedback()->exists(),
             403,
@@ -111,6 +93,7 @@ class ViewingController extends Controller
         );
 
         $interested = $request->boolean("feedback.{$viewing->id}.interested");
+
         $reasonCategoryRules = $interested
             ? ['prohibited', 'nullable']
             : ['required', Rule::in(array_keys(ViewingFeedback::REJECTION_REASONS))];
@@ -121,22 +104,54 @@ class ViewingController extends Controller
             "feedback.{$viewing->id}.interested" => ['required', 'boolean'],
             "feedback.{$viewing->id}.reason_category" => $reasonCategoryRules,
         ]);
+
         $feedbackData = $data['feedback'][$viewing->id];
 
         DB::transaction(function () use ($feedbackData, $interested, $request, $viewing): void {
-            $lockedViewing = Viewing::query()->lockForUpdate()->findOrFail($viewing->id);
+
+            $lockedViewing = Viewing::query()
+                ->lockForUpdate()
+                ->findOrFail($viewing->id);
 
             abort_unless(
-                $lockedViewing->status === Viewing::STATUS_COMPLETED,
+                in_array($lockedViewing->status, [
+                    Viewing::STATUS_SCHEDULED,
+                    Viewing::STATUS_CONFIRMED,
+                    Viewing::STATUS_COMPLETED,
+                ], true),
                 403,
-                'Client feedback can only be recorded for completed viewings.'
+                'This viewing cannot be completed.'
             );
+
             abort_if(
                 $lockedViewing->feedback()->exists(),
                 403,
-                'Feedback has already been recorded for this completed viewing.'
+                'Feedback has already been recorded.'
             );
 
+            // Complete the viewing only when feedback is submitted.
+            if ($lockedViewing->status !== Viewing::STATUS_COMPLETED) {
+                $lockedViewing->update([
+                    'status' => Viewing::STATUS_COMPLETED,
+                    'completed_at' => now(),
+                ]);
+
+                AuditLog::create([
+                    'actor_id' => Auth::id(),
+                    'action' => 'COMPLETE_VIEWING',
+                    'entity_type' => 'Viewing',
+                    'entity_id' => $lockedViewing->id,
+                    'description' => 'Staff '.Auth::user()->name." marked viewing #{$lockedViewing->id} for {$lockedViewing->application->client->full_name} as completed.",
+                    'details' => [
+                        'application_id' => $lockedViewing->application_id,
+                        'completed_at' => $lockedViewing->completed_at->toIso8601String(),
+                    ],
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                ]);
+            }
+
+            // Save feedback.
             $lockedViewing->feedback()->create([
                 'rating' => $feedbackData['rating'],
                 'comments' => $feedbackData['comments'] ?? null,
@@ -148,10 +163,10 @@ class ViewingController extends Controller
                 'actor_id' => Auth::id(),
                 'action' => 'RECORD_VIEWING_FEEDBACK',
                 'entity_type' => 'Viewing',
-                'entity_id' => $viewing->id,
-                'description' => 'Staff '.Auth::user()->name." recorded client feedback for viewing #{$viewing->id}.",
+                'entity_id' => $lockedViewing->id,
+                'description' => 'Staff '.Auth::user()->name." recorded client feedback for viewing #{$lockedViewing->id}.",
                 'details' => [
-                    'application_id' => $viewing->application_id,
+                    'application_id' => $lockedViewing->application_id,
                     'rating' => $feedbackData['rating'],
                     'interested' => $interested,
                     'reason_category' => $feedbackData['reason_category'] ?? null,
@@ -162,7 +177,7 @@ class ViewingController extends Controller
         });
 
         return redirect()->route('staff.viewings.feedback.show', $viewing)
-            ->with('status', 'Client feedback saved.');
+            ->with('status', 'Viewing completed and client feedback saved.');
     }
 
     private function authorizeAssignedViewing(Viewing $viewing): void
