@@ -5,6 +5,7 @@ namespace App\Models\Entity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Builder;
 
 class Message extends Model
 {
@@ -44,4 +45,10 @@ class Message extends Model
     {
         return $this->belongsTo(Lease::class);
     }
+
+    public function scopeUnread(Builder $query): Builder
+    {
+        return $query->whereNull('read_at');
+    }
+    
 }
