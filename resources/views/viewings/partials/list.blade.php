@@ -89,86 +89,12 @@
             )
                 <form method="POST" action="{{ route('staff.viewings.complete', $viewing) }}">
                     @csrf
-                    <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Record Feedback</button>
                 </form>
             @elseif ($canManageFeedback && $viewing->status === 'completed' && ! $viewing->feedback)
-                @php
-                    $feedbackPrefix = 'feedback.'.$viewing->id.'.';
-                    $currentInterest = old(
-                        $feedbackPrefix.'interested',
-                        $viewing->feedback?->interested === null ? '' : (int) $viewing->feedback->interested
-                    );
-                    $currentReason = old($feedbackPrefix.'reason_category', $viewing->feedback?->reason_category);
-                @endphp
-                <form method="POST" action="{{ route('staff.viewings.feedback', $viewing) }}" class="border-top pt-3 mt-3">
-                    @csrf
-                    <h4 class="h6 fw-bold">Record Client Feedback</h4>
-                    <p class="small text-muted-custom">Record the client's response on their behalf.</p>
-
-                    <dl class="row g-3 bg-light border rounded-3 p-3 mx-0 mb-3">
-                        <div class="col-12 col-md-4">
-                            <dt class="eyebrow mb-1">Client</dt>
-                            <dd class="fw-semibold mb-0">{{ $viewing->application->client->full_name }}</dd>
-                        </div>
-                        <div class="col-12 col-md-4">
-                            <dt class="eyebrow mb-1">Apartment</dt>
-                            <dd class="fw-semibold mb-0">{{ $viewing->application->property->title }}</dd>
-                        </div>
-                        <div class="col-12 col-md-4">
-                            <dt class="eyebrow mb-1">Viewing time</dt>
-                            <dd class="fw-semibold mb-0">
-                                {{ ($viewing->completed_at ?? $viewing->scheduled_at)->format('d M Y, h:i A') }}
-                            </dd>
-                        </div>
-                    </dl>
-
-                    <label for="viewing-rating-{{ $viewing->id }}" class="form-label">Rating</label>
-                    <select id="viewing-rating-{{ $viewing->id }}" name="feedback[{{ $viewing->id }}][rating]" class="form-select mb-2" required>
-                        <option value="">Select a rating</option>
-                        @for ($rating = 1; $rating <= 5; $rating++)
-                            <option value="{{ $rating }}" @selected((string) old($feedbackPrefix.'rating', $viewing->feedback?->rating) === (string) $rating)>
-                                {{ $rating }} / 5
-                            </option>
-                        @endfor
-                    </select>
-                    @error($feedbackPrefix.'rating')
-                        <div class="text-danger small mb-2">{{ $message }}</div>
-                    @enderror
-
-                    <label for="viewing-interested-{{ $viewing->id }}" class="form-label">Is the client interested?</label>
-                    <select id="viewing-interested-{{ $viewing->id }}" name="feedback[{{ $viewing->id }}][interested]" class="form-select mb-2" required>
-                        <option value="">Select an answer</option>
-                        <option value="1" @selected((string) $currentInterest === '1')>Yes</option>
-                        <option value="0" @selected((string) $currentInterest === '0')>No</option>
-                    </select>
-                    @error($feedbackPrefix.'interested')
-                        <div class="text-danger small mb-2">{{ $message }}</div>
-                    @enderror
-
-                    <label for="viewing-reason-{{ $viewing->id }}" class="form-label">Reason for not proceeding</label>
-                    <select id="viewing-reason-{{ $viewing->id }}"
-                            name="feedback[{{ $viewing->id }}][reason_category]" class="form-select mb-2">
-                        <option value="">Select a reason if the client is not interested</option>
-                        @foreach ($rejectionReasons as $reason => $label)
-                            <option value="{{ $reason }}" @selected($currentReason === $reason)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    <p class="small text-muted-custom">Required when the client is not interested.</p>
-                    @error($feedbackPrefix.'reason_category')
-                        <div class="text-danger small mb-2">{{ $message }}</div>
-                    @enderror
-
-                    <label for="viewing-comments-{{ $viewing->id }}" class="form-label">Comments</label>
-                    <textarea id="viewing-comments-{{ $viewing->id }}" name="feedback[{{ $viewing->id }}][comments]" rows="3" maxlength="2000"
-                              class="form-control mb-2">{{ old($feedbackPrefix.'comments', $viewing->feedback?->comments) }}</textarea>
-                    @error($feedbackPrefix.'comments')
-                        <div class="text-danger small mb-2">{{ $message }}</div>
-                    @enderror
-
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        Save Client Feedback
-                    </button>
-                </form>
+                <a href="{{ route('staff.viewings.feedback.show', $viewing) }}" class="btn btn-primary btn-sm">
+                    Record Feedback
+                </a>
             @elseif ($canManageFeedback && $viewing->status === 'completed' && $viewing->feedback)
                 <p class="small text-muted-custom border-top pt-3 mt-3 mb-0">
                     Feedback recorded. This completed viewing is locked.

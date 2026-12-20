@@ -10,6 +10,7 @@ use App\Models\Entity\Property;
 use App\Models\Entity\Staff;
 use App\Models\Entity\Viewing;
 use App\Models\User;
+use Database\Seeders\AppointmentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -218,8 +219,9 @@ class ViewingWorkflowTest extends TestCase
         $this->actingAs($staffUser)
             ->get(route('staff.viewings.index'))
             ->assertOk()
-            ->assertSee('Mark Completed')
-            ->assertDontSee('Record Client Feedback');
+            ->assertSee('Record Feedback')
+            ->assertDontSee('Mark Completed')
+            ->assertDontSee('Save Client Feedback');
 
         $this->post(route('staff.viewings.feedback', $viewing), [
             'feedback' => [
@@ -232,7 +234,7 @@ class ViewingWorkflowTest extends TestCase
         ])->assertForbidden();
 
         $this->post(route('staff.viewings.complete', $viewing))
-            ->assertRedirect(route('staff.viewings.index'));
+            ->assertRedirect(route('staff.viewings.feedback.show', $viewing));
 
         $this->assertDatabaseHas('viewings', [
             'id' => $viewing->id,
@@ -249,9 +251,31 @@ class ViewingWorkflowTest extends TestCase
 
         $this->get(route('staff.viewings.index'))
             ->assertOk()
-            ->assertSee('Record Client Feedback');
+            ->assertSee('Record Feedback');
 
-        $this->from(route('staff.viewings.index'))
+        $this->get(route('staff.viewings.feedback.show', $viewing))
+            ->assertOk()
+            ->assertSee('Record Client Feedback')
+            ->assertSee('Viewing Details')
+            ->assertSee($client->full_name)
+            ->assertSee($property->title)
+            ->assertSee('Viewing Time')
+            ->assertSee('Rating')
+            ->assertSee('Is the client interested?')
+            ->assertSee('Reason for not proceeding')
+            ->assertSee('Comments')
+            ->assertDontSee('name="client_id"', false)
+            ->assertDontSee('name="property_id"', false)
+            ->assertDontSee('name="scheduled_at"', false)
+            ->assertSeeInOrder([
+                'for="viewing-rating"',
+                'for="viewing-interested"',
+                'for="viewing-reason"',
+                'for="viewing-comments"',
+                'Save Client Feedback',
+            ], false);
+
+        $this->from(route('staff.viewings.feedback.show', $viewing))
             ->post(route('staff.viewings.feedback', $viewing), [
                 'feedback' => [
                     $viewing->id => [
@@ -263,7 +287,7 @@ class ViewingWorkflowTest extends TestCase
             ])
             ->assertSessionHasErrors("feedback.{$viewing->id}.reason_category");
 
-        $this->from(route('staff.viewings.index'))
+        $this->from(route('staff.viewings.feedback.show', $viewing))
             ->post(route('staff.viewings.feedback', $viewing), [
                 'feedback' => [
                     $viewing->id => [
@@ -284,7 +308,7 @@ class ViewingWorkflowTest extends TestCase
                     'comments' => 'The client liked the property but found it expensive.',
                 ],
             ],
-        ])->assertRedirect(route('staff.viewings.index'));
+        ])->assertRedirect(route('staff.viewings.feedback.show', $viewing));
 
         $this->assertDatabaseHas('viewing_feedback', [
             'viewing_id' => $viewing->id,
@@ -304,7 +328,7 @@ class ViewingWorkflowTest extends TestCase
         ])->assertForbidden();
 
         $this->actingAs($staffUser)
-            ->get(route('staff.viewings.index'))
+            ->get(route('staff.viewings.feedback.show', $viewing))
             ->assertOk()
             ->assertSee('Feedback recorded. This completed viewing is locked.')
             ->assertDontSee('Update Client Feedback')
@@ -416,6 +440,51 @@ class ViewingWorkflowTest extends TestCase
             ->assertNotFound();
 
         $this->assertDatabaseCount('viewings', 0);
+    }
+
+    public function test_appointment_seeder_creates_three_confirmed_male_appointments_for_client_one_idempotently(): void
+    {
+        $branch = Branch::create([
+            'name' => 'Malé Branch',
+            'location' => 'male',
+            'address' => 'Malé',
+        ]);
+        $client = Client::factory()->create();
+        $client->user->update(['email' => 'client1@housing4raajje.mv']);
+        $owner = Owner::factory()->create();
+        $staffUser = User::factory()->staff()->create([
+            'branch_id' => $branch->id,
+            'email' => 'staff1@housing4raajje.mv',
+        ]);
+        $staff = Staff::create([
+            'user_id' => $staffUser->id,
+            'employee_number' => 'STAFF-SEED-001',
+            'employment_status' => Staff::STATUS_ACTIVE,
+        ]);
+
+        for ($index = 1; $index <= 3; $index++) {
+            $this->createProperty($owner, "Seeded Malé Property {$index}", $branch);
+        }
+
+        $this->seed(AppointmentSeeder::class);
+
+        $viewings = Viewing::query()
+            ->with('application.property')
+            ->where('scheduled_by', $client->user_id)
+            ->get();
+
+        $this->assertCount(3, $viewings);
+
+        foreach ($viewings as $viewing) {
+            $this->assertSame(Viewing::STATUS_CONFIRMED, $viewing->status);
+            $this->assertSame($staff->id, $viewing->staff_id);
+            $this->assertSame($client->id, $viewing->application->client_id);
+            $this->assertSame($branch->id, $viewing->application->property->branch_id);
+        }
+
+        $this->seed(AppointmentSeeder::class);
+
+        $this->assertDatabaseCount('viewings', 3);
     }
 
     private function createProperty(Owner $owner, string $title = 'Viewing Property', ?Branch $branch = null): Property

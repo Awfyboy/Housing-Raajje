@@ -176,6 +176,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
         Route::get('/viewings', [StaffViewingController::class, 'index'])->name('viewings.index');
         Route::post('/viewings/{viewing}/complete', [StaffViewingController::class, 'complete'])->name('viewings.complete');
+        Route::get('/viewings/{viewing}/feedback', [StaffViewingController::class, 'showFeedback'])->name('viewings.feedback.show');
         Route::post('/viewings/{viewing}/feedback', [StaffViewingController::class, 'saveFeedback'])->name('viewings.feedback');
 
         // Property Management

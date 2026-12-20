@@ -43,6 +43,24 @@ class ViewingController extends Controller
         ]);
     }
 
+    public function showFeedback(Viewing $viewing): View
+    {
+        $this->authorizeAssignedViewing($viewing);
+
+        abort_unless(
+            $viewing->status === Viewing::STATUS_COMPLETED,
+            403,
+            'Complete the viewing before recording feedback.'
+        );
+
+        $viewing->loadMissing(['application.reviewer', 'feedback', 'staff.user']);
+
+        return view('staff.viewings.feedback', [
+            'viewing' => $viewing,
+            'rejectionReasons' => ViewingFeedback::REJECTION_REASONS,
+        ]);
+    }
+
     public function complete(Request $request, Viewing $viewing): RedirectResponse
     {
         $this->authorizeAssignedViewing($viewing);
@@ -73,8 +91,8 @@ class ViewingController extends Controller
             ]);
         });
 
-        return redirect()->route('staff.viewings.index')
-            ->with('status', 'Viewing marked completed. Record the client feedback below.');
+        return redirect()->route('staff.viewings.feedback.show', $viewing)
+            ->with('status', 'Viewing completed. Record the client feedback below.');
     }
 
     public function saveFeedback(Request $request, Viewing $viewing): RedirectResponse
@@ -143,7 +161,7 @@ class ViewingController extends Controller
             ]);
         });
 
-        return redirect()->route('staff.viewings.index')
+        return redirect()->route('staff.viewings.feedback.show', $viewing)
             ->with('status', 'Client feedback saved.');
     }
 
