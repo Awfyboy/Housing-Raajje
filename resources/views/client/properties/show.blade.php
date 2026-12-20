@@ -75,7 +75,7 @@
     {{-- Hero Image --}}
     <div class="mb-4 position-relative">
         <img
-            src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"
+            src="{{ $property->image_url }}"
             alt="{{ $property->title }}"
             class="property-hero"
         >

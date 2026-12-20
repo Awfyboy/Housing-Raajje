@@ -201,7 +201,7 @@
     <!-- Hero -->
     <section class="hero">
         <div class="hero-image" aria-hidden="true">
-            <img src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="">
+            <img src="{{ asset(\App\Models\Entity\Property::DEFAULT_IMAGES[0]) }}" alt="">
         </div>
 
         <div class="container-xxl position-relative px-3 px-lg-4 py-5">
@@ -234,7 +234,7 @@
                     <div class="col-md-6 col-xl-4">
                         <article class="card property-card">
                             <div class="property-image-wrap">
-                                <img class="property-image" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="{{ $property->title }} interior">
+                                <img class="property-image" src="{{ $property->image_url }}" alt="{{ $property->title }} interior">
                                 
                                 <span class="availability-badge">Available now</span>
                                 
