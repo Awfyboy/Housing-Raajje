@@ -129,6 +129,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/properties/{property}/apply', [ClientPropertyController::class, 'apply'])->name('applications.store');
         Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
 
+        // Lease
+        Route::post('/leases/{lease}/sign', [\App\Http\Controllers\Client\PropertyController::class, 'signLease'])->name('leases.sign');
+
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/create', [SupportTicketController::class, 'create'])->name('inquiries.create');
@@ -157,6 +160,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/properties/{property}', [OwnerPropertyController::class, 'update'])->name('properties.update');
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
 
+        // Lease
+        Route::post('/leases/{lease}/sign', [\App\Http\Controllers\Owner\PropertyController::class, 'signLease'])->name('leases.sign');
+        
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/create', [SupportTicketController::class, 'create'])->name('inquiries.create');
@@ -199,6 +205,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/leases/create', [\App\Http\Controllers\Staff\LeaseController::class, 'create'])->name('leases.create');
         Route::post('/leases', [\App\Http\Controllers\Staff\LeaseController::class, 'store'])->name('leases.store');
         Route::get('/leases/{lease}', [\App\Http\Controllers\Staff\LeaseController::class, 'show'])->name('leases.show');
+        Route::post('/leases/{lease}/activate', [\App\Http\Controllers\Staff\LeaseController::class, 'activate'])->name('leases.activate');
 
         // Payments
         Route::get('/payments', [\App\Http\Controllers\Staff\PaymentController::class, 'index'])->name('payments.index');

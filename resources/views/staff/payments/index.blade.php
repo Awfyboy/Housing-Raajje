@@ -160,6 +160,10 @@
                                 <span style="font-size: 11px; color: #b45309; font-weight: 600;">
                                     Awaiting signatures
                                 </span>
+                            @elseif (!$payment->payment_method)
+                                <span style="font-size: 11px; color: #b45309; font-weight: 600;">
+                                    Awaiting client method
+                                </span>
                             @else
                                 <form method="POST" action="{{ route('staff.payments.mark-paid', $payment) }}" style="display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center;">
                                     @csrf

@@ -188,6 +188,24 @@
                 Once both parties sign, the lease becomes <strong>Active</strong> and payments unlock for verification.
             @endif
         </p>
+
+        {{-- Final Approve & Activate Lease --}}
+        @if (
+            $lease->status !== 'active'
+            && $lease->client_signed_at
+            && $lease->owner_signed_at
+        )
+            <hr style="margin: 14px 0; border:0; border-top:1px solid var(--border);">
+            <p style="font-size:12px; color:#151e32; font-weight:600; margin-bottom:10px;">
+                Both client and owner have signed. Final check before activation:
+            </p>
+            <form method="POST" action="{{ route('staff.leases.activate', $lease) }}">
+                @csrf
+                <button type="submit" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:12px;">
+                    Final Approve &amp; Activate Lease
+                </button>
+            </form>
+        @endif
     </div>
 </div>
 

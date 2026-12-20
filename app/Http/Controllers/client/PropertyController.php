@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Entity\Application;
 use App\Models\Entity\AuditLog;
 use App\Models\Entity\Property;
+use App\Models\Entity\Lease;
+use App\Models\Entity\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +64,25 @@ class PropertyController extends Controller
     // Show single property details
     public function show(Property $property)
     {
-        // Ensure the client can only see available properties
-        if ($property->status !== Property::STATUS_AVAILABLE) {
+        $client = auth()->check() ? auth()->user()->clientProfile : null;
+        $lease = null;
+
+        // Look up any relevant lease for this client & property (pending signature or active)
+        if ($client) {
+            $lease = Lease::with('payments')
+                ->where('property_id', $property->id)
+                ->where('client_id', $client->id)
+                ->whereIn('status', [
+                    Lease::STATUS_PENDING_SIGNATURE,
+                    Lease::STATUS_DRAFT,
+                    Lease::STATUS_ACTIVE,
+                ])
+                ->latest()
+                ->first();
+        }
+
+        // Ensure the client can only see available properties, unless they have a lease on it
+        if ($property->status !== Property::STATUS_AVAILABLE && ! $lease) {
             abort(404, 'Property not found or no longer available.');
         }
 
@@ -72,21 +91,78 @@ class PropertyController extends Controller
 
         // Check if the logged-in client already has an active application
         $hasApplied = false;
-        if (auth()->check()) {
-            $client = auth()->user()->clientProfile;
-            if ($client) {
-                $hasApplied = Application::where('client_id', $client->id)
-                    ->where('property_id', $property->id)
-                    ->whereIn('status', [
-                        Application::STATUS_PENDING,
-                        Application::STATUS_UNDER_REVIEW,
-                        Application::STATUS_APPROVED,
-                    ])
-                    ->exists();
-            }
+        if ($client) {
+            $hasApplied = Application::where('client_id', $client->id)
+                ->where('property_id', $property->id)
+                ->whereIn('status', [
+                    Application::STATUS_PENDING,
+                    Application::STATUS_UNDER_REVIEW,
+                    Application::STATUS_APPROVED,
+                ])
+                ->exists();
         }
 
-        return view('client.properties.show', compact('property', 'hasApplied'));
+        return view('client.properties.show', compact('property', 'hasApplied', 'lease'));
+    }
+
+    // Sign a pending lease agreement from the client side
+    public function signLease(Request $request, Lease $lease)
+    {
+        $client = Auth::user()->clientProfile;
+
+        if (! $client || $lease->client_id !== $client->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if (! in_array($lease->status, [Lease::STATUS_PENDING_SIGNATURE, Lease::STATUS_DRAFT], true)) {
+            return back()->with('error', 'This lease is not open for signing.');
+        }
+
+        if ($lease->client_signed_at) {
+            return back()->with('error', 'You have already signed this lease.');
+        }
+
+        $data = $request->validate([
+            'payment_method' => 'required|in:bank_transfer,cash,cheque,online',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $lease->update([
+                'client_signed_at' => now(),
+            ]);
+
+            $lease->payments()
+                ->where('status', Payment::STATUS_PENDING)
+                ->update([
+                    'payment_method' => $data['payment_method'],
+                    'due_date'       => $lease->start_date->toDateString(),
+                ]);
+
+            AuditLog::create([
+                'actor_id'    => auth()->id(),
+                'action'      => 'SIGN_LEASE_CLIENT',
+                'entity_type' => 'Lease',
+                'entity_id'   => $lease->id,
+                'description' => "Client signed lease {$lease->lease_number} with payment method: {$data['payment_method']}.",
+                'details'     => [
+                    'lease_id'       => $lease->id,
+                    'payment_method' => $data['payment_method'],
+                ],
+                'ip_address'  => request()->ip(),
+                'user_agent'  => request()->userAgent(),
+            ]);
+
+            DB::commit();
+
+            return back()->with('success', 'Lease signed successfully. Awaiting owner signature and staff final approval.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return back()->withInput()->with('error', 'Something went wrong: '.$e->getMessage());
+        }
     }
 
     // Show the client's submitted applications

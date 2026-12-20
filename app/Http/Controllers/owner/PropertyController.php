@@ -6,6 +6,8 @@ use App\Enums\BranchLocations;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\AuditLog;
 use App\Models\Entity\Branch;
+use App\Models\Entity\Lease;
+use App\Models\Entity\Payment;
 use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
 use Illuminate\Http\Request;
@@ -136,7 +138,7 @@ class PropertyController extends Controller
         }
     }
 
-    // Show single property details (including status)
+    // Show single property details 
     public function show(Property $property)
     {
         $owner = Auth::user()->ownerProfile;
@@ -147,7 +149,79 @@ class PropertyController extends Controller
 
         $property->load('registrations');
 
-        return view('owner.properties.show', compact('property'));
+        // Look up any lease ready for signing or currently active for this property
+        $lease = Lease::with('payments')
+            ->where('property_id', $property->id)
+            ->where('owner_id', $owner->id)
+            ->whereIn('status', [
+                Lease::STATUS_PENDING_SIGNATURE,
+                Lease::STATUS_DRAFT,
+                Lease::STATUS_ACTIVE,
+            ])
+            ->latest()
+            ->first();
+
+        return view('owner.properties.show', compact('property', 'lease'));
+    }
+
+    // Sign a pending lease agreement from the owner side
+    public function signLease(Request $request, Lease $lease)
+    {
+        $owner = Auth::user()->ownerProfile;
+
+        if (! $owner || $lease->owner_id !== $owner->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if (! in_array($lease->status, [Lease::STATUS_PENDING_SIGNATURE, Lease::STATUS_DRAFT], true)) {
+            return back()->with('error', 'This lease is not open for signing.');
+        }
+
+        if ($lease->owner_signed_at) {
+            return back()->with('error', 'You have already signed this lease.');
+        }
+
+        // Optional: owner can confirm or adjust the payment due date
+        $data = $request->validate([
+            'payment_due_date' => 'nullable|date',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // Record owner signature timestamp
+            $lease->update([
+                'owner_signed_at' => now(),
+            ]);
+
+            // If owner specified/confirmed a due date, apply it to pending payments
+            if (! empty($data['payment_due_date'])) {
+                $lease->payments()
+                    ->where('status', Payment::STATUS_PENDING)
+                    ->update([
+                        'due_date' => $data['payment_due_date'],
+                    ]);
+            }
+
+            // Audit Log: Lease signed by owner
+            AuditLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'SIGN_LEASE_OWNER',
+                'entity_type' => 'Lease',
+                'entity_id' => $lease->id,
+                'description' => "Owner signed lease {$lease->lease_number}.",
+                'ip_address' => request()->ip(),
+            ]);
+
+            DB::commit();
+
+            return back()->with('success', 'Lease signed successfully. Awaiting staff final approval.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return back()->withInput()->with('error', 'Something went wrong: '.$e->getMessage());
+        }
     }
 
     // Show the edit form for rejected/pending properties

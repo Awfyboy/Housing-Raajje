@@ -7,6 +7,7 @@ use App\Models\Entity\Application;
 use App\Models\Entity\AuditLog;
 use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
+use App\Models\Entity\Property;
 use App\Models\Entity\Staff;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -199,5 +200,45 @@ class LeaseController extends Controller
         ]);
 
         return view('staff.leases.show', compact('lease'));
+    }
+    // Activates the lease
+    public function activate(Request $request, Lease $lease)
+    {
+    $branchId = Auth::user()->branch_id;
+
+    abort_unless(
+        $lease->property && $lease->property->branch_id === $branchId,
+        403,
+        'This lease belongs to another branch.'
+    );
+
+    if ($lease->status === Lease::STATUS_ACTIVE) {
+        return back()->with('error', 'Lease is already active.');
+    }
+
+    if (!$lease->client_signed_at || !$lease->owner_signed_at) {
+        return back()->with('error', 'Both client and owner must sign before final approval.');
+    }
+
+    DB::transaction(function () use ($lease, $request) {
+        $lease->update([
+            'status' => Lease::STATUS_ACTIVE,
+        ]);
+
+        $lease->property->update([
+            'status' => Property::STATUS_RENTED,
+        ]);
+
+        AuditLog::create([
+            'actor_id'    => Auth::id(),
+            'action'      => 'ACTIVATE_LEASE',
+            'entity_type' => 'Lease',
+            'entity_id'   => $lease->id,
+            'description' => "Final approval given. Lease {$lease->lease_number} activated and property marked as rented.",
+            'ip_address'  => $request->ip(),
+        ]);
+    });
+
+    return back()->with('status', 'Lease activated. Property is now Rented and payments are unlocked.');
     }
 }

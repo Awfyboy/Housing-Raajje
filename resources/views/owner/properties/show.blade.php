@@ -18,6 +18,14 @@
         </div>
     </div>
 
+    {{-- Flash Messages --}}
+    @if (session('success'))
+        <div class="alert alert-success mb-4">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger mb-4">{{ session('error') }}</div>
+    @endif
+
     <!-- Property Image -->
     <div class="hr-card mb-4 p-0" style="overflow:hidden;">
         <img src="{{ $property->image_url }}"
@@ -25,7 +33,7 @@
              style="width:100%; max-height:420px; object-fit:cover; display:block;">
     </div>
 
-    <!-- Alerts -->
+    <!-- Alerts for Registration Status -->
     @php
         $latestReg = $property->registrations->sortByDesc('submitted_at')->first();
     @endphp
@@ -50,6 +58,112 @@
         <div class="alert alert-warning mb-4">
             <h5 class="alert-heading fw-bold">Pending Approval</h5>
             <p class="mb-0">This property is currently under review.</p>
+        </div>
+    @endif
+
+    {{-- Lease Agreement Signing Section --}}
+    @if ($lease)
+        <div class="hr-card mb-4" style="border-left: 4px solid #b45309; padding: 1.5rem;">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+                <div>
+                    <p class="eyebrow mb-1">Lease Agreement · {{ $lease->lease_number }}</p>
+                    <h3 class="h5 fw-bold mb-0">
+                        @if ($lease->status === 'active')
+                            Active Lease
+                        @else
+                            Lease Ready for Your Signature
+                        @endif
+                    </h3>
+                </div>
+                @php
+                    $leaseBadge = match ($lease->status) {
+                        'active'            => 'background:#e5f5ec; color:#33825a;',
+                        'pending_signature' => 'background:#fff6df; color:#b45309;',
+                        'draft'             => 'background:#f1f4f8; color:#71829e;',
+                        'terminated'        => 'background:#ffdad6; color:#ba1a1a;',
+                        default             => 'background:#f1f4f8; color:#71829e;',
+                    };
+                @endphp
+                <span style="font-size:11px; padding:0.3rem 0.7rem; border-radius:50rem; font-weight:700; text-transform:uppercase; {{ $leaseBadge }}">
+                    {{ str_replace('_', ' ', $lease->status) }}
+                </span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-3">
+                    <p class="eyebrow mb-1">Start Date</p>
+                    <div class="fw-bold">{{ optional($lease->start_date)->format('d M Y') }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <p class="eyebrow mb-1">End Date</p>
+                    <div class="fw-bold">{{ optional($lease->end_date)->format('d M Y') }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <p class="eyebrow mb-1">Monthly Rent</p>
+                    <div class="fw-bold">MVR {{ number_format((float) $lease->monthly_rent, 2) }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <p class="eyebrow mb-1">Deposit / Advance</p>
+                    <div class="fw-bold">
+                        MVR {{ number_format((float) $lease->security_deposit, 0) }} /
+                        MVR {{ number_format((float) $lease->advance_payment, 0) }}
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <p class="eyebrow mb-1">Client (Tenant)</p>
+                    <div class="fw-bold">{{ $lease->client->user->name ?? '—' }}</div>
+                    <div class="small text-muted-custom">{{ $lease->client->user->email ?? '' }}</div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <p class="eyebrow mb-1">Client Signature</p>
+                    @if ($lease->client_signed_at)
+                        <div class="fw-bold text-success">
+                            Signed on {{ $lease->client_signed_at->format('d M Y, H:i') }}
+                        </div>
+                    @else
+                        <div class="fw-bold text-warning">Awaiting client signature</div>
+                    @endif
+                </div>
+            </div>
+
+            @if (in_array($lease->status, ['pending_signature', 'draft']))
+                @if (! $lease->owner_signed_at)
+                    <hr class="my-3">
+                    <form method="POST" action="{{ route('owner.leases.sign', $lease) }}">
+                        @csrf
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-bold small">
+                                    Confirm / Adjust Payment Due Date for Rent
+                                </label>
+                                <input type="date" name="payment_due_date" class="form-control"
+                                       value="{{ old('payment_due_date', optional($lease->payments->first()->due_date ?? $lease->start_date)->format('Y-m-d')) }}">
+                                @error('payment_due_date')
+                                    <div class="text-danger small mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <button type="submit" class="btn-hr">
+                                    Sign Lease Agreement
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                @else
+                    <div class="alert alert-success mb-0 py-2">
+                        You signed this lease on <strong>{{ $lease->owner_signed_at->format('d M Y, H:i') }}</strong>.
+                        @if ($lease->client_signed_at)
+                            Client has also signed — awaiting staff final activation.
+                        @else
+                            Waiting for the client to sign.
+                        @endif
+                    </div>
+                @endif
+            @elseif ($lease->status === 'active')
+                <div class="alert alert-success mb-0 py-2">
+                    Lease is active until <strong>{{ optional($lease->end_date)->format('d M Y') }}</strong>.
+                </div>
+            @endif
         </div>
     @endif
 
