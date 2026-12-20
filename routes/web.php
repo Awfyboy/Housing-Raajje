@@ -13,6 +13,7 @@ use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\Owner\MessageController as OwnerMessageController;
 use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
 use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
@@ -164,6 +165,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/properties/{property}/edit', [OwnerPropertyController::class, 'edit'])->name('properties.edit');
         Route::put('/properties/{property}', [OwnerPropertyController::class, 'update'])->name('properties.update');
         Route::delete('/properties/{property}', [OwnerPropertyController::class, 'destroy'])->name('properties.destroy');
+
+        // Messages
+        Route::get('/messages', [OwnerMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messages/{application}', [OwnerMessageController::class, 'show'])->name('messages.show');
+        Route::post('/messages/{application}', [OwnerMessageController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('messages.store');
 
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');

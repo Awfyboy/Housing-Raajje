@@ -58,7 +58,6 @@
             </div>
         @empty
             <div class="text-center py-4">
-                <span class="material-symbols-outlined fs-1 text-muted-custom" style="display: block; opacity: 0.5;">chat</span>
                 <p class="text-muted-custom mb-0">No messages yet.</p>
             </div>
         @endforelse
