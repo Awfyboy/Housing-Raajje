@@ -204,10 +204,47 @@
                             </form>
                         @endif
 
-                        {{-- 2. Schedule Viewing (Coming Soon) --}}
-                        <button type="button" class="btn btn-outline-secondary py-3" onclick="alert('The viewing scheduler is coming soon. You can still apply for the property now!')">
-                            Schedule a Viewing (Optional)
-                        </button>
+                        {{-- A viewing can only be requested after an active application exists. --}}
+                        @if ($application)
+                            @if ($activeViewing)
+                                <div class="alert alert-info small py-2 mb-2">
+                                    Viewing scheduled for {{ $activeViewing->scheduled_at->format('d M Y, h:i A') }}.
+                                    @if ($activeViewing->staff)
+                                        Staff: {{ $activeViewing->staff->user->name }}.
+                                    @else
+                                        Staff assignment is pending.
+                                    @endif
+                                </div>
+                                <a href="{{ route('client.schedule.index') }}" class="btn btn-outline-secondary py-3">
+                                    View Your Schedule
+                                </a>
+                            @else
+                                <form action="{{ route('client.applications.viewings.store', $application) }}" method="POST" class="text-start">
+                                    @csrf
+                                    <h2 class="h6 fw-bold">Request a Viewing (Optional)</h2>
+                                    <label for="viewing-scheduled-at" class="form-label small">Preferred date and time</label>
+                                    <input id="viewing-scheduled-at" type="datetime-local" name="scheduled_at"
+                                           min="{{ now()->format('Y-m-d\TH:i') }}" value="{{ old('scheduled_at') }}"
+                                           class="form-control mb-2" required>
+                                    @error('scheduled_at')
+                                        <div class="text-danger small mb-2">{{ $message }}</div>
+                                    @enderror
+                                    <label for="viewing-notes" class="form-label small">Notes (optional)</label>
+                                    <textarea id="viewing-notes" name="notes" rows="2" maxlength="500"
+                                              class="form-control mb-2">{{ old('notes') }}</textarea>
+                                    @error('notes')
+                                        <div class="text-danger small mb-2">{{ $message }}</div>
+                                    @enderror
+                                    <button type="submit" class="btn btn-outline-secondary py-3 w-100">
+                                        Request a Viewing
+                                    </button>
+                                </form>
+                            @endif
+                        @else
+                            <p class="text-muted-custom small mb-0">
+                                Apply for this property before requesting an optional viewing.
+                            </p>
+                        @endif
                     @else
                         <a href="{{ route('login') }}" class="btn btn-hr py-3 w-100">
                             Log in to Apply

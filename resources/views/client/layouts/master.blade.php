@@ -254,7 +254,7 @@
                             </button>
                             <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 280px;">
                                 <h6 class="mb-2">Notifications</h6>
-                                <a class="dropdown-item rounded py-2" href="{{ url('/client/schedule') }}">Your viewing has been confirmed</a>
+                                <a class="dropdown-item rounded py-2" href="{{ route('client.schedule.index') }}">Your viewing has been confirmed</a>
                                 <a class="dropdown-item rounded py-2" href="{{ url('/client/applications') }}">An application status was updated</a>
                                 <a class="dropdown-item rounded py-2" href="{{ url('/client/notifications') }}">View all notifications</a>
                             </div>
@@ -310,7 +310,7 @@
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ url('/client/schedule') }}">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ route('client.schedule.index') }}">
                                     Schedule
                                 </a>
                             </li>

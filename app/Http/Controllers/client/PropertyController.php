@@ -71,22 +71,30 @@ class PropertyController extends Controller
         $property->load(['owner.user', 'branch']);
 
         // Check if the logged-in client already has an active application
-        $hasApplied = false;
+        $application = null;
         if (auth()->check()) {
             $client = auth()->user()->clientProfile;
             if ($client) {
-                $hasApplied = Application::where('client_id', $client->id)
+                $application = Application::where('client_id', $client->id)
                     ->where('property_id', $property->id)
                     ->whereIn('status', [
                         Application::STATUS_PENDING,
                         Application::STATUS_UNDER_REVIEW,
                         Application::STATUS_APPROVED,
                     ])
-                    ->exists();
+                    ->latest('submitted_at')
+                    ->first();
             }
         }
 
-        return view('client.properties.show', compact('property', 'hasApplied'));
+        $hasApplied = $application !== null;
+        $activeViewing = $application?->viewings()
+            ->active()
+            ->where('scheduled_at', '>=', now())
+            ->latest('scheduled_at')
+            ->first();
+
+        return view('client.properties.show', compact('property', 'hasApplied', 'application', 'activeViewing'));
     }
 
     // Show the client's submitted applications

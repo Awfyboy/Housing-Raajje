@@ -29,6 +29,9 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Receptionist\PropertyController as ReceptionistPropertyController;
 use App\Http\Controllers\Receptionist\AppointmentController as ReceptionistAppointmentController;
 use App\Http\Controllers\SupportTicketController;
+use App\Http\Controllers\Client\ScheduleController as ClientScheduleController;
+use App\Http\Controllers\Owner\ViewingController as OwnerViewingController;
+use App\Http\Controllers\Staff\ViewingController as StaffViewingController;
 
 //Home
 Route::get('/', function () {
@@ -118,16 +121,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Client
     Route::prefix('client')->name('client.')->group(function () {
         Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/schedule', [ClientScheduleController::class, 'index'])->name('schedule.index');
 
         // Property market search
         Route::get('/properties', [ClientPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{property}', [ClientPropertyController::class, 'show'])->name('properties.show');
-      
+
         // Applications
         Route::get('/applications', [ClientPropertyController::class, 'myApplications'])->name('applications.index');
         Route::get('/applications/{application}', [ClientPropertyController::class, 'showApplication'])->name('applications.show');
         Route::post('/properties/{property}/apply', [ClientPropertyController::class, 'apply'])->name('applications.store');
         Route::post('/applications/{application}/withdraw', [ClientPropertyController::class, 'withdraw'])->name('applications.withdraw');
+        Route::post('/applications/{application}/viewings', [ClientScheduleController::class, 'store'])->name('applications.viewings.store');
 
         // Inquiries and support tickets
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
@@ -138,7 +143,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/inquiries/{ticket}/reopen', [SupportTicketController::class, 'reopen'])->name('inquiries.reopen');
 
         // Dummy pages - use this as reference/ improve from it 
-        //Route::view('/schedule', 'client.schedule.index')->name('schedule');
         //Route::view('/messages', 'client.messages.index')->name('messages');
         //Route::view('/applications', 'client.applications.index')->name('applications');
         //Route::view('/leases', 'client.leases.index')->name('leases');
@@ -147,6 +151,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Owner
     Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/viewings', [OwnerViewingController::class, 'index'])->name('viewings.index');
 
         // Property Management
         Route::get('/properties', [OwnerPropertyController::class, 'index'])->name('properties.index');
@@ -169,6 +174,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Staff
     Route::prefix('staff')->name('staff.')->group(function () {
         Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/viewings', [StaffViewingController::class, 'index'])->name('viewings.index');
 
         // Property Management
         Route::get('/properties', [StaffPropertyController::class, 'index'])->name('properties.index');
@@ -178,7 +184,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/property-registrations', [StaffPropertyController::class, 'registrations'])->name('properties.registrations');
         Route::post('/properties/{property}/approve', [StaffPropertyController::class, 'approve'])->name('properties.approve');
         Route::post('/properties/{property}/reject', [StaffPropertyController::class, 'reject'])->name('properties.reject');
-        
+
         // Property Matching
         Route::get('/property-matching', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'index'])->name('property-matching.index');
         Route::post('/property-matching/{client}/confirm', [\App\Http\Controllers\Staff\PropertyMatchingController::class, 'confirm'])->name('property-matching.confirm');
@@ -214,7 +220,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/appointments/{viewing}/edit', [ReceptionistAppointmentController::class, 'edit'])->name('appointments.edit');
         Route::put('/appointments/{viewing}', [ReceptionistAppointmentController::class, 'update'])->name('appointments.update');
         Route::patch('/appointments/{viewing}/cancel', [ReceptionistAppointmentController::class, 'cancel'])->name('appointments.cancel');
-      
+
       // Branch support inbox
         Route::get('/inquiries', [SupportTicketController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/{ticket}', [SupportTicketController::class, 'show'])->name('inquiries.show');
