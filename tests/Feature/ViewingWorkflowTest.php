@@ -363,6 +363,19 @@ class ViewingWorkflowTest extends TestCase
             'status' => Viewing::STATUS_COMPLETED,
         ]);
 
+        $otherOwner = Owner::factory()->create();
+        $otherProperty = $this->createProperty($otherOwner, 'Other Owner Private Property');
+        $otherApplication = $this->makeApplication($client, $otherProperty);
+
+        Viewing::create([
+            'application_id' => $otherApplication->id,
+            'scheduled_by' => $client->user_id,
+            'staff_id' => $staff->id,
+            'scheduled_at' => now()->subDays(3),
+            'completed_at' => now()->subDays(3),
+            'status' => Viewing::STATUS_COMPLETED,
+        ]);
+
         $this->actingAs($owner->user)
             ->get(route('owner.properties.show', $property))
             ->assertOk()
@@ -370,6 +383,21 @@ class ViewingWorkflowTest extends TestCase
             ->assertSee('50%')
             ->assertSee('Anonymized viewing timeline')
             ->assertSee('Staff notes:')
+            ->assertDontSee($client->full_name);
+
+        $this->actingAs($owner->user)
+            ->get(route('owner.dashboard'))
+            ->assertOk()
+            ->assertSee('Viewing reports')
+            ->assertSee('Total View Counter')
+            ->assertSee('2')
+            ->assertSee('50%')
+            ->assertSee('Price: a little expensive')
+            ->assertSee('Anonymized viewing timeline')
+            ->assertSee('Visit date')
+            ->assertSee('The client liked the property but found it expensive.')
+            ->assertSee($property->title)
+            ->assertDontSee($otherProperty->title)
             ->assertDontSee($client->full_name);
 
         $this->actingAs($owner->user)
