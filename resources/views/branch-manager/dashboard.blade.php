@@ -100,5 +100,47 @@
                 <strong>MVR {{ number_format($outstanding, 0) }}</strong>
             </div>
         </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Maintenance</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">build</span>
+                </span>
+            </div>
+
+            <div class="metric-value">{{ $openMaintenance }}</div>
+
+            <div class="metric-trend">
+                <span class="status {{ $urgentMaintenance > 0 ? 'status-warning' : 'status-success' }}">
+                    {{ $urgentMaintenance }} urgent
+                </span>
+            </div>
+
+            <div class="metric-footer">
+                <span>Open or in progress</span>
+                <strong>{{ $openMaintenance }}</strong>
+            </div>
+        </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Completed Viewings</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">event_available</span>
+                </span>
+            </div>
+
+            <div class="metric-value">{{ $completedViewingsThisMonth }}</div>
+
+            <div class="metric-trend">
+                <span class="status status-success">This month</span>
+            </div>
+
+            <div class="metric-footer">
+                <span>Branch occupancy</span>
+                <strong>{{ $occupancyRate }}%</strong>
+            </div>
+        </article>
     </section>
 @endsection
