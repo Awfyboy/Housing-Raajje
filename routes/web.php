@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use App\Http\Controllers\Receptionist\ClientController as ReceptionistClientController;
 use App\Http\Controllers\Receptionist\OwnerController as ReceptionistOwnerController;
 use App\Http\Controllers\BranchManager\DashboardController as BranchManagerDashboardController;
@@ -174,7 +175,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     //Receptionist
     Route::prefix('receptionist')->name('receptionist.')->group(function () {
-        Route::view('/dashboard', 'receptionist.dashboard')->name('dashboard');
+        Route::get('/dashboard', [ReceptionistDashboardController::class, 'index'])->name('dashboard');
 
         //Client Management
         Route::get('/clients', [ReceptionistClientController::class, 'index'])->name('clients.index');
