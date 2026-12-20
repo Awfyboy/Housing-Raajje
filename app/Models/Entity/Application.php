@@ -59,4 +59,34 @@ class Application extends Model
     {
         return $this->hasOne(Lease::class);
     }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class);
+    }
+
+    public function participantIds(): array
+    {
+        return [
+            (int) $this->client->user_id,
+            (int) $this->property->owner->user_id,
+        ];
+    }
+
+    public function hasParticipant(User $user): bool
+    {
+        return in_array((int) $user->id, $this->participantIds(), true);
+    }
+
+    public function otherParticipantId(User $user): ?int
+    {
+        [$clientUserId, $ownerUserId] = $this->participantIds();
+
+        return match ((int) $user->id) {
+            $clientUserId => $ownerUserId,
+            $ownerUserId => $clientUserId,
+            default => null,
+        };
+    }
+    
 }
