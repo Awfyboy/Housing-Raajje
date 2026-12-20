@@ -212,7 +212,7 @@
                                     @if ($activeViewing->staff)
                                         Staff: {{ $activeViewing->staff->user->name }}.
                                     @else
-                                        Staff assignment is pending.
+                                        Staff details will appear here once available.
                                     @endif
                                 </div>
                                 <a href="{{ route('client.schedule.index') }}" class="btn btn-outline-secondary py-3">

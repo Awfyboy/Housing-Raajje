@@ -64,7 +64,7 @@ class ViewingWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Upcoming Viewings')
             ->assertSee($property->title)
-            ->assertSee('Awaiting staff assignment');
+            ->assertSee('Pending');
     }
 
     public function test_client_schedule_lists_past_viewings_with_application_outcomes(): void

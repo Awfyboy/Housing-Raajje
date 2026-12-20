@@ -32,7 +32,7 @@ class ScheduleController extends Controller
         return view('viewings.index', [
             'layout' => 'client.layouts.master',
             'activeNav' => 'schedule',
-            'pageTitle' => 'Your Schedule',
+            'pageTitle' => 'Your Appointments',
             'pageDescription' => 'Track your upcoming viewings and application decisions.',
             'containerClass' => 'container-xxl px-3 px-lg-4 py-4 py-lg-5',
             'viewings' => $viewings,

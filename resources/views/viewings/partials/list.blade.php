@@ -26,7 +26,7 @@
 
             <p class="mb-2">
                 <strong>Staff:</strong>
-                {{ $viewing->staff?->user?->name ?? 'Awaiting staff assignment' }}
+                {{ $viewing->staff?->user?->name ?? 'Pending' }}
             </p>
 
             <p class="mb-2">

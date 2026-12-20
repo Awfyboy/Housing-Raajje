@@ -15,7 +15,6 @@
 
 <div class="{{ $containerClass }}">
     <div class="mb-4">
-        <p class="eyebrow mb-2">Appointments</p>
         <h1 class="h2 fw-bold mb-2">{{ $pageTitle }}</h1>
         <p class="text-muted-custom mb-0">{{ $pageDescription }}</p>
     </div>
