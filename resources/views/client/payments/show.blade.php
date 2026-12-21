@@ -59,7 +59,7 @@
                     <table style="width:100%; border-collapse:collapse; font-size:13px;">
                         <thead>
                             <tr style="border-bottom:1px solid #dfe6ef;">
-                                <th style="padding:0.5rem 0.75rem; text-align:left; font-size:11px; text-transform:uppercase; color:#71829e; font-weight:700;">Type</th>
+                                <th style="padding:0.5rem 0.75rem; text-align:left; font-size:11px; text-transform:uppercase; color:#71829e; font-weight:700;">Type / Description</th>
                                 <th style="padding:0.5rem 0.75rem; text-align:left; font-size:11px; text-transform:uppercase; color:#71829e; font-weight:700;">Amount</th>
                                 <th style="padding:0.5rem 0.75rem; text-align:left; font-size:11px; text-transform:uppercase; color:#71829e; font-weight:700;">Due Date</th>
                                 <th style="padding:0.5rem 0.75rem; text-align:left; font-size:11px; text-transform:uppercase; color:#71829e; font-weight:700;">Status</th>
@@ -71,18 +71,41 @@
                                 @php
                                     $pStatus = $payment->display_status ?? $payment->status;
                                     $badgeStyle = match ($pStatus) {
-                                        'paid'    => 'background:#e5f5ec; color:#33825a;',
-                                        'overdue' => 'background:#ffdad6; color:#ba1a1a;',
-                                        default   => 'background:#fff6df; color:#b45309;',
+                                        'paid'      => 'background:#e5f5ec; color:#33825a;',
+                                        'overdue'   => 'background:#ffdad6; color:#ba1a1a;',
+                                        'due_today' => 'background:#e0f2fe; color:#0369a1;',
+                                        default     => 'background:#fff6df; color:#b45309;',
                                     };
+                                    $isFutureRent = $payment->status !== 'paid'
+                                        && $payment->payment_type === 'rent'
+                                        && $payment->due_date
+                                        && $payment->due_date->copy()->startOfDay()->gt(now()->startOfDay());
+                                    $hasSubmittedRef = $payment->status !== 'paid' && !empty($payment->transaction_reference);
                                 @endphp
                                 <tr style="border-bottom:1px solid #f1f4f8;">
-                                    <td style="padding:0.75rem 0.75rem; text-transform:capitalize; font-weight:600;">{{ $payment->payment_type }}</td>
-                                    <td style="padding:0.75rem 0.75rem; font-weight:700;">MVR {{ number_format((float) $payment->amount, 2) }}</td>
-                                    <td style="padding:0.75rem 0.75rem; color:#71829e;">{{ optional($payment->due_date)->format('d M Y') ?? '—' }}</td>
+                                    <td style="padding:0.75rem 0.75rem;">
+                                        <div style="text-transform:capitalize; font-weight:600; color:#151e32;">
+                                            {{ $payment->payment_type }}
+                                        </div>
+                                        @if($payment->notes)
+                                            <div style="font-size:11px; color:#71829e;">{{ $payment->notes }}</div>
+                                        @endif
+                                    </td>
+                                    <td style="padding:0.75rem 0.75rem; font-weight:700;">
+                                        MVR {{ number_format((float) $payment->amount, 2) }}
+                                    </td>
+                                    <td style="padding:0.75rem 0.75rem; color:#71829e;">
+                                        <div>{{ optional($payment->due_date)->format('d M Y') ?? '—' }}</div>
+                                        @if($payment->status !== 'paid' && !empty($payment->due_text))
+                                            <div style="font-size:11px; font-weight:700; margin-top:2px;
+                                                color: {{ $pStatus === 'overdue' ? '#ba1a1a' : ($pStatus === 'due_today' ? '#0369a1' : '#71829e') }};">
+                                                {{ $payment->due_text }}
+                                            </div>
+                                        @endif
+                                    </td>
                                     <td style="padding:0.75rem 0.75rem;">
                                         <span style="font-size:10px; padding:0.25rem 0.55rem; border-radius:4px; font-weight:700; text-transform:uppercase; {{ $badgeStyle }}">
-                                            {{ $pStatus }}
+                                            {{ str_replace('_', ' ', $pStatus) }}
                                         </span>
                                         @if($payment->transaction_reference)
                                             <div style="font-size:10px; color:#71829e; margin-top:2px;">
@@ -92,12 +115,22 @@
                                     </td>
                                     <td style="padding:0.75rem 0.75rem;">
                                         @if($payment->status === 'paid')
-                                            <span class="small text-success fw-bold">Paid on {{ optional($payment->paid_at)->format('d M Y') }}</span>
+                                            <span class="small text-success fw-bold">
+                                                Paid on {{ optional($payment->paid_at)->format('d M Y') }}
+                                            </span>
+                                        @elseif($hasSubmittedRef)
+                                            <span class="small fw-bold" style="color:#0369a1;">
+                                                Awaiting staff verification
+                                            </span>
+                                        @elseif($isFutureRent)
+                                            <span class="small fw-bold text-muted-custom">
+                                                {{ $payment->due_text }}
+                                            </span>
                                         @else
                                             <form method="POST" action="{{ route('client.payments.submit', $payment) }}" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                                                 @csrf
                                                 <input type="text" name="transaction_reference" required placeholder="Transaction Ref"
-                                                       value="{{ old('transaction_reference', $payment->transaction_reference) }}"
+                                                       value="{{ old('transaction_reference') }}"
                                                        style="font-size:11px; padding:0.3rem 0.5rem; border:1px solid #ddd; border-radius:4px; width:140px;">
                                                 <button type="submit" class="btn btn-hr" style="padding:0.3rem 0.65rem; font-size:11px;">
                                                     Submit Payment
@@ -108,7 +141,9 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" style="padding:1.5rem; text-align:center; color:#a0aec0;">No payments scheduled for this lease.</td>
+                                    <td colspan="5" style="padding:1.5rem; text-align:center; color:#a0aec0;">
+                                        No payments scheduled for this lease.
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -148,10 +183,42 @@
                     <div class="detail-label">Property Owner</div>
                     <div class="fw-bold">{{ $lease->owner->user->name ?? 'Verified Owner' }}</div>
                 </div>
-                <div class="mb-0">
+                <div class="mb-3">
                     <div class="detail-label">Managed Branch</div>
                     <div class="fw-bold">{{ $lease->property->branch->name ?? 'Housing 4 Raajje' }}</div>
                 </div>
+
+                <hr class="my-3">
+
+                {{-- Totals + Next Payment in sidebar --}}
+                <div class="mb-3">
+                    <div class="detail-label">Paid to Date</div>
+                    <div class="fw-bold text-success">MVR {{ number_format($paidTotal ?? 0, 2) }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="detail-label">Outstanding</div>
+                    <div class="fw-bold" style="color:#b45309;">MVR {{ number_format($unpaidTotal ?? 0, 2) }}</div>
+                </div>
+
+                @if (!empty($nextPayment))
+                    <div class="mb-0">
+                        <div class="detail-label">Next Payment</div>
+                        <div class="fw-bold" style="text-transform:capitalize;">
+                            {{ $nextPayment->payment_type }} · MVR {{ number_format((float) $nextPayment->amount, 2) }}
+                        </div>
+                        <div class="small text-muted-custom">
+                            Due {{ optional($nextPayment->due_date)->format('d M Y') }}
+                            @if(!empty($nextPayment->due_text))
+                                ({{ $nextPayment->due_text }})
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <div class="mb-0">
+                        <div class="detail-label">Next Payment</div>
+                        <div class="fw-bold text-success">All settled</div>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

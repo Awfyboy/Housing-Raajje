@@ -38,6 +38,9 @@
             <div class="hr-card p-3">
                 <p class="eyebrow mb-1">Pending / Overdue</p>
                 <div class="fw-bold fs-5 text-warning">MVR {{ number_format($pendingTotal, 2) }}</div>
+                @if(($overdueTotal ?? 0) > 0)
+                    <div class="small fw-bold text-danger mt-1">Overdue: MVR {{ number_format($overdueTotal, 2) }}</div>
+                @endif
             </div>
         </div>
         <div class="col-6 col-md-3">
@@ -84,7 +87,7 @@
                     <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                         <thead>
                             <tr style="border-bottom: 1px solid #dfe6ef;">
-                                <th style="padding: 0.5rem 0.65rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Type</th>
+                                <th style="padding: 0.5rem 0.65rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Type / Description</th>
                                 <th style="padding: 0.5rem 0.65rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Amount</th>
                                 <th style="padding: 0.5rem 0.65rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Due</th>
                                 <th style="padding: 0.5rem 0.65rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Paid</th>
@@ -94,20 +97,37 @@
                         <tbody>
                             @forelse($lease->payments as $payment)
                                 @php
-                                    $stStyle = match($payment->status) {
-                                        'paid'    => 'background:#e5f5ec; color:#33825a;',
-                                        'overdue' => 'background:#ffdad6; color:#ba1a1a;',
-                                        default   => 'background:#fff6df; color:#b45309;',
+                                    $displayStatus = $payment->display_status ?? $payment->status;
+                                    $stStyle = match($displayStatus) {
+                                        'paid'      => 'background:#e5f5ec; color:#33825a;',
+                                        'overdue'   => 'background:#ffdad6; color:#ba1a1a;',
+                                        'due_today' => 'background:#e0f2fe; color:#0369a1;',
+                                        default     => 'background:#fff6df; color:#b45309;',
                                     };
                                 @endphp
                                 <tr style="border-bottom: 1px solid #f1f4f8;">
-                                    <td style="padding: 0.6rem 0.65rem; text-transform: capitalize; font-weight: 600;">{{ $payment->payment_type }}</td>
+                                    <td style="padding: 0.6rem 0.65rem;">
+                                        <div style="text-transform: capitalize; font-weight: 600; color:#151e32;">
+                                            {{ $payment->payment_type }}
+                                        </div>
+                                        @if($payment->notes)
+                                            <div style="font-size:11px; color:#71829e;">{{ $payment->notes }}</div>
+                                        @endif
+                                    </td>
                                     <td style="padding: 0.6rem 0.65rem; font-weight: 700;">MVR {{ number_format((float) $payment->amount, 2) }}</td>
-                                    <td style="padding: 0.6rem 0.65rem; font-size: 12px; color: #71829e;">{{ optional($payment->due_date)->format('d M Y') ?? '—' }}</td>
+                                    <td style="padding: 0.6rem 0.65rem; font-size: 12px; color: #71829e;">
+                                        <div>{{ optional($payment->due_date)->format('d M Y') ?? '—' }}</div>
+                                        @if($payment->status !== 'paid' && !empty($payment->due_text))
+                                            <div style="font-size:11px; font-weight:700;
+                                                color: {{ $displayStatus === 'overdue' ? '#ba1a1a' : ($displayStatus === 'due_today' ? '#0369a1' : '#71829e') }};">
+                                                {{ $payment->due_text }}
+                                            </div>
+                                        @endif
+                                    </td>
                                     <td style="padding: 0.6rem 0.65rem; font-size: 12px;">{{ optional($payment->paid_at)->format('d M Y') ?? '—' }}</td>
                                     <td style="padding: 0.6rem 0.65rem;">
                                         <span style="font-size:10px; padding:0.2rem 0.5rem; border-radius:4px; font-weight:700; text-transform:uppercase; {{ $stStyle }}">
-                                            {{ $payment->status }}
+                                            {{ str_replace('_', ' ', $displayStatus) }}
                                         </span>
                                     </td>
                                 </tr>

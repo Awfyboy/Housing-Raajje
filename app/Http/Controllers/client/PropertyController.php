@@ -74,8 +74,8 @@ class PropertyController extends Controller
         $activeViewing = null;
 
         if ($client) {
-            // Find an existing lease
-            $lease = Lease::with('payments')
+            // Find an existing lease (ordered payment schedule)
+            $lease = Lease::with(['payments' => fn ($q) => $q->orderBy('due_date')->orderBy('id')])
                 ->where('property_id', $property->id)
                 ->where('client_id', $client->id)
                 ->whereIn('status', [
@@ -161,10 +161,19 @@ class PropertyController extends Controller
                 'client_signed_at' => now(),
             ]);
 
+            // 1. Apply chosen payment method to ALL pending payments (so staff can see it).
             $lease->payments()
                 ->where('status', Payment::STATUS_PENDING)
                 ->update([
                     'payment_method' => $data['payment_method'],
+                ]);
+
+            // 2. Only adjust the upfront payment due dates (advance & deposit).
+            //    Monthly rent rows keep their staggered schedule from LeaseController@store.
+            $lease->payments()
+                ->where('status', Payment::STATUS_PENDING)
+                ->whereIn('payment_type', ['advance', 'deposit'])
+                ->update([
                     'due_date' => $lease->start_date->toDateString(),
                 ]);
 
@@ -214,7 +223,7 @@ class PropertyController extends Controller
             ->latest('submitted_at')
             ->paginate(10);
 
-        return view('client.applications.list', compact('applications')); // updated to application path in client
+        return view('client.applications.list', compact('applications'));
     }
 
     // Show details of a single application
@@ -266,7 +275,7 @@ class PropertyController extends Controller
                 'property_id' => $property->id,
                 'status' => Application::STATUS_PENDING,
                 'submitted_at' => now(),
-                'message' => null, // No message needed at application stage
+                'message' => null,
             ]);
 
             // Audit Log

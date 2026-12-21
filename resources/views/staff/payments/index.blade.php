@@ -156,7 +156,26 @@
                             {{ $payment->payment_method ? str_replace('_', ' ', $payment->payment_method) : 'Not set' }}
                         </td>
                         <td style="padding: 0.6rem 0.75rem; font-size: 11px; color: #71829e;">
-                            {{ optional($payment->due_date)->format('d M Y') ?? '—' }}
+                            <div>{{ optional($payment->due_date)->format('d M Y') ?? '—' }}</div>
+                            @if($payment->status !== 'paid' && $payment->due_date)
+                                @php
+                                    $today = now()->startOfDay();
+                                    $due   = $payment->due_date->copy()->startOfDay();
+                                    if ($due->lt($today)) {
+                                        $days = (int) $due->diffInDays($today);
+                                        $txt = "Overdue by {$days} " . ($days === 1 ? 'day' : 'days');
+                                        $col = '#ba1a1a';
+                                    } elseif ($due->equalTo($today)) {
+                                        $txt = 'Due today';
+                                        $col = '#0369a1';
+                                    } else {
+                                        $days = (int) $today->diffInDays($due);
+                                        $txt = "Due in {$days} " . ($days === 1 ? 'day' : 'days');
+                                        $col = '#b45309';
+                                    }
+                                @endphp
+                                <div style="font-weight:700; margin-top:2px; color: {{ $col }};">{{ $txt }}</div>
+                            @endif
                         </td>
                         <td style="padding: 0.6rem 0.75rem;">
                             @php

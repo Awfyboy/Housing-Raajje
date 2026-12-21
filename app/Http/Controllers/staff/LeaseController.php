@@ -158,27 +158,34 @@ class LeaseController extends Controller
             }
 
             // 3. Recurring Monthly Rent
-            // If advance covers 1 month (e.g. advance = 1 month rent), rent starts Month 2
+            // If advance covers N full months, rent starts at Month N+1.
             $advanceCoversMonths = 0;
             if ($advanceAmount > 0 && $monthlyRent > 0) {
-                $advanceCoversMonths = max(1, (int) floor($advanceAmount / $monthlyRent));
+                $advanceCoversMonths = (int) floor($advanceAmount / $monthlyRent);
             }
 
-            $rentCursor  = $start->copy()->addMonths($advanceCoversMonths);
+            $offset = $advanceCoversMonths;
             $monthNumber = $advanceCoversMonths + 1;
 
-            while ($rentCursor->lte($end)) {
+            while (true) {
+                $dueDate = $start->copy()->addMonthsNoOverflow($offset);
+
+                // FIX: gte() excludes a payment due exactly on end_date
+                if ($dueDate->gte($end)) {
+                    break;
+                }
+
                 Payment::create([
                     'lease_id'     => $lease->id,
                     'recorded_by'  => Auth::id(),
                     'amount'       => $monthlyRent,
                     'payment_type' => 'rent',
                     'status'       => Payment::STATUS_PENDING,
-                    'due_date'     => $rentCursor->toDateString(),
+                    'due_date'     => $dueDate->toDateString(),
                     'notes'        => "Month {$monthNumber} rent",
                 ]);
 
-                $rentCursor->addMonth();
+                $offset++;
                 $monthNumber++;
             }
 
@@ -266,7 +273,7 @@ class LeaseController extends Controller
             $lease->property->update([
                 'status' => Property::STATUS_RENTED,
             ]);
-            // Audit log to activate
+
             AuditLog::create([
                 'actor_id'    => Auth::id(),
                 'action'      => 'ACTIVATE_LEASE',
