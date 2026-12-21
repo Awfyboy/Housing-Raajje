@@ -187,20 +187,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/messages/{application}', [OwnerMessageController::class, 'store'])
             ->middleware('throttle:20,1')
             ->name('messages.store');
+
         // Lease
-        Route::get('/leases',         [\App\Http\Controllers\Owner\LeaseController::class, 'index'])->name('leases.index');
+        Route::get('/leases', [\App\Http\Controllers\Owner\LeaseController::class, 'index'])->name('leases.index');
         Route::get('/leases/{lease}', [\App\Http\Controllers\Owner\LeaseController::class, 'show'])->name('leases.show');
-        Route::get('/leases', [\App\Http\Controllers\Owner\LeaseController::class, 'index'])
-            ->name('leases.index');
-
-        Route::get('/leases/{lease}', [\App\Http\Controllers\Owner\LeaseController::class, 'show'])
-            ->name('leases.show');
-
-        Route::post('/leases/{lease}/sign', [\App\Http\Controllers\Owner\LeaseController::class, 'sign'])
-            ->name('leases.sign');
+        Route::post('/leases/{lease}/sign', [\App\Http\Controllers\Owner\PropertyController::class, 'signLease'])->name('leases.sign');
         
-        // Finance 
-        Route::get('/finance',        [\App\Http\Controllers\Owner\FinanceController::class, 'index'])->name('finance.index');
+        // Finance
+        Route::get('/finance', [\App\Http\Controllers\Owner\FinanceController::class, 'index'])->name('finance.index');
         Route::get('/finance/export', [\App\Http\Controllers\Owner\FinanceController::class, 'export'])->name('finance.export');
         Route::get('/finance/{lease}', fn (\App\Models\Entity\Lease $lease) =>redirect()->route('owner.leases.show', $lease))->name('finance.show');
 
