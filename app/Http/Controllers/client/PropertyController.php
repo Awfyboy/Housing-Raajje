@@ -161,20 +161,12 @@ class PropertyController extends Controller
                 'client_signed_at' => now(),
             ]);
 
-            // 1. Apply chosen payment method to ALL pending payments (so staff can see it).
+            // Apply chosen payment method to ALL pending payments.
+            // Do NOT overwrite due_date here — keep the staggered schedule from staff/owner.
             $lease->payments()
                 ->where('status', Payment::STATUS_PENDING)
                 ->update([
                     'payment_method' => $data['payment_method'],
-                ]);
-
-            // 2. Only adjust the upfront payment due dates (advance & deposit).
-            //    Monthly rent rows keep their staggered schedule from LeaseController@store.
-            $lease->payments()
-                ->where('status', Payment::STATUS_PENDING)
-                ->whereIn('payment_type', ['advance', 'deposit'])
-                ->update([
-                    'due_date' => $lease->start_date->toDateString(),
                 ]);
 
             AuditLog::create([
@@ -208,7 +200,6 @@ class PropertyController extends Controller
         }
     }
 
-
     // Show the client's submitted applications
     public function myApplications()
     {
@@ -223,7 +214,7 @@ class PropertyController extends Controller
             ->latest('submitted_at')
             ->paginate(10);
 
-        return view('client.applications.list', compact('applications'));
+        return view('client.applications.list', compact('applications')); // updated to application path in client
     }
 
     // Show details of a single application
@@ -275,7 +266,7 @@ class PropertyController extends Controller
                 'property_id' => $property->id,
                 'status' => Application::STATUS_PENDING,
                 'submitted_at' => now(),
-                'message' => null,
+                'message' => null, // No message needed at application stage
             ]);
 
             // Audit Log

@@ -158,11 +158,10 @@ class LeaseController extends Controller
             }
 
             // 3. Recurring Monthly Rent
-            // If advance covers N full months, rent starts at Month N+1.
-            $advanceCoversMonths = 0;
-            if ($advanceAmount > 0 && $monthlyRent > 0) {
-                $advanceCoversMonths = (int) floor($advanceAmount / $monthlyRent);
-            }
+            // If advance covers N full months (minimum 1 when any advance exists), rent starts at Month N+1.
+            $advanceCoversMonths = $advanceAmount > 0
+                ? max(1, (int) floor($advanceAmount / $monthlyRent))
+                : 0;
 
             $offset = $advanceCoversMonths;
             $monthNumber = $advanceCoversMonths + 1;
@@ -273,7 +272,7 @@ class LeaseController extends Controller
             $lease->property->update([
                 'status' => Property::STATUS_RENTED,
             ]);
-
+            // Audit log to activate
             AuditLog::create([
                 'actor_id'    => Auth::id(),
                 'action'      => 'ACTIVATE_LEASE',

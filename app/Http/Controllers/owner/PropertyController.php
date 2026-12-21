@@ -278,7 +278,7 @@ class PropertyController extends Controller
             }
 
             // Adjust upfront payment due dates (advance & deposit) to the chosen date.
-            // Monthly rent rows are aligned below.
+            // Monthly rent rows keep their existing schedule.
             if (! empty($data['payment_due_date'])) {
                 $dueDate = Carbon::parse($data['payment_due_date'])->toDateString();
 
@@ -290,7 +290,7 @@ class PropertyController extends Controller
                     ]);
             }
 
-            // Repair/re-align monthly rent due dates in case they were flattened
+            // Repair/re-align pending monthly rent rows in case they were flattened
             $this->alignPendingRentSchedule($lease);
 
             // Audit Log: Lease signed by owner
@@ -320,10 +320,7 @@ class PropertyController extends Controller
         }
     }
 
-    /**
-     * Ensure pending monthly rent rows follow the intended schedule:
-     * Month 1..N due on start_date + (advanceCoversMonths + index) months.
-     */
+    // Ensuring rent schedule
     private function alignPendingRentSchedule(Lease $lease): void
     {
         $start = Carbon::parse($lease->start_date);
@@ -331,10 +328,9 @@ class PropertyController extends Controller
         $monthlyRent   = (float) $lease->monthly_rent;
         $advanceAmount = (float) $lease->advance_payment;
 
-        $advanceCoversMonths = 0;
-        if ($advanceAmount > 0 && $monthlyRent > 0) {
-            $advanceCoversMonths = (int) floor($advanceAmount / $monthlyRent);
-        }
+        $advanceCoversMonths = $advanceAmount > 0
+            ? max(1, (int) floor($advanceAmount / $monthlyRent))
+            : 0;
 
         $rents = $lease->payments()
             ->where('payment_type', 'rent')
