@@ -327,19 +327,25 @@ class OperationsController extends Controller
         $applications = Application::query()
             ->whereHas('property', fn (Builder $query) => $query->where('branch_id', $branchId));
         $leases = $this->leasesForBranch($branchId);
+        $totalProperties = (clone $properties)->count();
         $activeLeases = (clone $leases)->where('status', Lease::STATUS_ACTIVE)
             ->whereDate('start_date', '<=', today())
             ->whereDate('end_date', '>=', today());
+        $rentedPropertyCount = (clone $activeLeases)->distinct()->count('property_id');
+        $occupancyRate = $totalProperties > 0
+            ? round($rentedPropertyCount / $totalProperties * 100)
+            : 0;
         $payments = $this->paymentsForBranch($branchId);
         $maintenance = $this->maintenanceForBranch($branchId);
         $viewings = $this->viewingsForBranch($branchId);
         $feedback = $this->feedbackForBranch($branchId);
-        $reviewedApplications = (clone $applications)
+        $decidedApplications = (clone $applications)
+            ->whereIn('status', [Application::STATUS_APPROVED, Application::STATUS_REJECTED])
             ->whereNotNull('submitted_at')
             ->whereNotNull('reviewed_at')
             ->get(['submitted_at', 'reviewed_at']);
-        $averageReviewDays = $reviewedApplications->isNotEmpty()
-            ? round($reviewedApplications->avg(
+        $averageDecisionDays = $decidedApplications->isNotEmpty()
+            ? round($decidedApplications->avg(
                 fn (Application $application): float => $application->submitted_at
                     ->diffInMinutes($application->reviewed_at) / 1440
             ), 1)
@@ -350,7 +356,14 @@ class OperationsController extends Controller
         $paidDueThisMonth = (clone $payments)->where('status', Payment::STATUS_PAID)
             ->whereBetween('due_date', [$monthStart, today()]);
         $collectedThisMonth = $this->paidDuring(clone $payments, $monthStart, now());
+        $rentCollectedThisMonth = (clone $collectedThisMonth)->where('payment_type', 'rent');
         $collectedYtd = $this->paidDuring(clone $payments, $yearStart, now());
+        $collectedRentYtd = (clone $collectedYtd)->where('payment_type', 'rent');
+        $dueThisMonthAmount = (float) (clone $dueThisMonth)->sum('amount');
+        $paidDueThisMonthAmount = (float) (clone $paidDueThisMonth)->sum('amount');
+        $dueCollectionRate = $dueThisMonthAmount > 0
+            ? round($paidDueThisMonthAmount / $dueThisMonthAmount * 100)
+            : null;
         $outstanding = (clone $payments)->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE]);
         $overdue = (clone $payments)->where(function (Builder $query): void {
             $query->where('status', Payment::STATUS_OVERDUE)
@@ -369,6 +382,7 @@ class OperationsController extends Controller
             : null;
 
         $monthlyPayments = $this->paidDuring(clone $payments, $chartStart, now())
+            ->where('payment_type', 'rent')
             ->get(['amount', 'paid_at', 'due_date']);
         $monthlyCollections = collect(range(0, 5))->map(function (int $offset) use ($chartStart, $monthlyPayments): array {
             $date = $chartStart->copy()->addMonths($offset);
@@ -452,14 +466,12 @@ class OperationsController extends Controller
 
         $report = [
             'properties' => [
-                'total' => (clone $properties)->count(),
+                'total' => $totalProperties,
                 'pending' => (clone $properties)->where('status', Property::STATUS_PENDING)->count(),
                 'available' => (clone $properties)->where('status', Property::STATUS_AVAILABLE)->count(),
-                'rented' => (clone $properties)->where('status', Property::STATUS_RENTED)->count(),
+                'rented' => $rentedPropertyCount,
                 'unavailable' => (clone $properties)->where('status', Property::STATUS_UNAVAILABLE)->count(),
-                'occupancy_rate' => (clone $properties)->count() > 0
-                    ? round((clone $properties)->where('status', Property::STATUS_RENTED)->count() / (clone $properties)->count() * 100)
-                    : 0,
+                'occupancy_rate' => $occupancyRate,
             ],
             'applications' => [
                 'total' => (clone $applications)->count(),
@@ -472,7 +484,7 @@ class OperationsController extends Controller
                     ->whereBetween('reviewed_at', [$monthStart, now()])
                     ->count(),
                 'rejected' => (clone $applications)->where('status', Application::STATUS_REJECTED)->count(),
-                'average_review_days' => $averageReviewDays,
+                'average_decision_days' => $averageDecisionDays,
             ],
             'leases' => [
                 'total' => (clone $leases)->count(),
@@ -484,12 +496,13 @@ class OperationsController extends Controller
             ],
             'payments' => [
                 'collected' => (float) (clone $collectedThisMonth)->sum('amount'),
-                'collected_ytd' => (float) (clone $collectedYtd)->sum('amount'),
+                'rent_collected' => (float) (clone $rentCollectedThisMonth)->sum('amount'),
+                'collected_rent_ytd' => (float) (clone $collectedRentYtd)->sum('amount'),
                 'outstanding' => (float) (clone $outstanding)->sum('amount'),
                 'overdue' => (float) (clone $overdue)->sum('amount'),
-                'due_collection_rate' => (float) (clone $dueThisMonth)->sum('amount') > 0
-                    ? round((float) (clone $paidDueThisMonth)->sum('amount') / (float) (clone $dueThisMonth)->sum('amount') * 100)
-                    : 0,
+                'due_this_month' => $dueThisMonthAmount,
+                'paid_due_this_month' => $paidDueThisMonthAmount,
+                'due_collection_rate' => $dueCollectionRate,
             ],
             'maintenance' => [
                 'total' => (clone $maintenance)->count(),

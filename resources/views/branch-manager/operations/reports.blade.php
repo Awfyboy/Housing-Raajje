@@ -41,9 +41,16 @@
         <div class="report-note">{{ $report['leases']['expiring'] }} expire within 30 days</div>
     </article>
     <article class="report-metric">
-        <div class="report-label">Collected This Month</div>
+        <div class="report-label">Payments Collected This Month</div>
         <div class="report-value" style="font-size: 21px;">MVR {{ number_format($report['payments']['collected'], 2) }}</div>
-        <div class="report-note">{{ $report['payments']['due_collection_rate'] }}% of this month's scheduled payments collected</div>
+        <div class="report-note">Rent received: MVR {{ number_format($report['payments']['rent_collected'], 2) }}</div>
+        <div class="report-note">
+            @if ($report['payments']['due_collection_rate'] === null)
+                No payments were due so far this month.
+            @else
+                {{ $report['payments']['due_collection_rate'] }}% collected (MVR {{ number_format($report['payments']['paid_due_this_month'], 2) }} of MVR {{ number_format($report['payments']['due_this_month'], 2) }} due through today).
+            @endif
+        </div>
     </article>
     <article class="report-metric">
         <div class="report-label">Open Maintenance</div>
@@ -55,18 +62,22 @@
 <div class="report-columns">
     <section class="card report-panel">
         <h2>Rent Collections · Last 6 Months</h2>
-        @foreach ($monthlyCollections as $month)
-            <div class="report-row">
-                <div class="report-row-head">
-                    <span>{{ $month['label'] }}</span>
-                    <strong>MVR {{ number_format($month['amount'], 2) }}</strong>
+        @if ($monthlyCollections->sum('amount') > 0)
+            @foreach ($monthlyCollections as $month)
+                <div class="report-row">
+                    <div class="report-row-head">
+                        <span>{{ $month['label'] }}</span>
+                        <strong>MVR {{ number_format($month['amount'], 2) }}</strong>
+                    </div>
+                    <div class="report-track">
+                        <div class="report-fill" style="width: {{ min(100, round($month['amount'] / $monthlyCollectionMax * 100)) }}%;"></div>
+                    </div>
                 </div>
-                <div class="report-track">
-                    <div class="report-fill" style="width: {{ min(100, round($month['amount'] / $monthlyCollectionMax * 100)) }}%;"></div>
-                </div>
-            </div>
-        @endforeach
-        <div class="report-note" style="margin-top: 14px;">Year-to-date collections: <strong>MVR {{ number_format($report['payments']['collected_ytd'], 2) }}</strong></div>
+            @endforeach
+        @else
+            <p class="report-note">No rent payments were collected in the last six months.</p>
+        @endif
+        <div class="report-note" style="margin-top: 14px;">Year-to-date rent collections: <strong>MVR {{ number_format($report['payments']['collected_rent_ytd'], 2) }}</strong></div>
     </section>
 
     <section class="card report-panel">
@@ -99,10 +110,10 @@
         <h2>Portfolio &amp; Lease Activity</h2>
         <div class="report-row-head"><span>Pending review</span><strong>{{ $report['properties']['pending'] }}</strong></div>
         <div class="report-row-head"><span>Available properties</span><strong>{{ $report['properties']['available'] }}</strong></div>
-        <div class="report-row-head"><span>Rented properties</span><strong>{{ $report['properties']['rented'] }}</strong></div>
-        <div class="report-row-head"><span>Unavailable / maintenance</span><strong>{{ $report['properties']['unavailable'] }}</strong></div>
+        <div class="report-row-head"><span>Properties with active leases</span><strong>{{ $report['properties']['rented'] }}</strong></div>
+        <div class="report-row-head"><span>Unavailable properties</span><strong>{{ $report['properties']['unavailable'] }}</strong></div>
         <div class="report-row-head"><span>Leases pending signature</span><strong>{{ $report['leases']['pending'] }}</strong></div>
-        <div class="report-row-head"><span>New leases this month</span><strong>{{ $report['leases']['created_this_month'] }}</strong></div>
+        <div class="report-row-head"><span>Leases created this month</span><strong>{{ $report['leases']['created_this_month'] }}</strong></div>
         <div class="report-row-head"><span>Active monthly rent</span><strong>MVR {{ number_format($report['leases']['monthly_rent'], 2) }}</strong></div>
     </section>
 
@@ -113,8 +124,8 @@
         <div class="report-row-head"><span>Approved this month</span><strong>{{ $report['applications']['approved_this_month'] }}</strong></div>
         <div class="report-row-head"><span>Rejected</span><strong>{{ $report['applications']['rejected'] }}</strong></div>
         <div class="report-row-head">
-            <span>Average submission-to-review time</span>
-            <strong>{{ $report['applications']['average_review_days'] !== null ? number_format($report['applications']['average_review_days'], 1).' days' : '—' }}</strong>
+            <span>Average submission-to-decision time</span>
+            <strong>{{ $report['applications']['average_decision_days'] !== null ? number_format($report['applications']['average_decision_days'], 1).' days' : '—' }}</strong>
         </div>
     </section>
 
