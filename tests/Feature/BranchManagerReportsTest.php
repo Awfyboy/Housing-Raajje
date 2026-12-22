@@ -15,6 +15,7 @@ use App\Models\Entity\Viewing;
 use App\Models\Entity\ViewingFeedback;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 class BranchManagerReportsTest extends TestCase
@@ -39,6 +40,7 @@ class BranchManagerReportsTest extends TestCase
         $client = Client::factory()->create();
         $otherClient = Client::factory()->create();
         $property = $this->createProperty($owner, $branch, 'Branch Report Property', Property::STATUS_RENTED);
+        $this->createProperty($owner, $branch, 'Stale Rented Status Property', Property::STATUS_RENTED);
         $otherProperty = $this->createProperty($otherOwner, $otherBranch, 'Other Branch Private Property', Property::STATUS_RENTED);
         $application = $this->makeApplication($client, $property);
         $otherApplication = $this->makeApplication($otherClient, $otherProperty);
@@ -66,6 +68,22 @@ class BranchManagerReportsTest extends TestCase
             'due_date' => today(),
             'paid_at' => now(),
             'transaction_reference' => 'REPORT-PAYMENT-001',
+        ]);
+        Payment::create([
+            'lease_id' => $lease->id,
+            'amount' => 2500,
+            'payment_type' => 'deposit',
+            'status' => Payment::STATUS_PAID,
+            'due_date' => today(),
+            'paid_at' => now(),
+            'transaction_reference' => 'REPORT-DEPOSIT-001',
+        ]);
+        Payment::create([
+            'lease_id' => $lease->id,
+            'amount' => 2500,
+            'payment_type' => 'advance',
+            'status' => Payment::STATUS_PENDING,
+            'due_date' => today(),
         ]);
         Payment::create([
             'lease_id' => $otherLease->id,
@@ -120,19 +138,37 @@ class BranchManagerReportsTest extends TestCase
             'reported_at' => now(),
         ]);
 
-        $this->actingAs($manager)
+        $reportResponse = $this->actingAs($manager)
             ->get(route('branch-manager.operations.reports'))
             ->assertOk()
             ->assertSee($property->title)
             ->assertDontSee($otherProperty->title)
             ->assertSee('MVR 12,000.00')
             ->assertDontSee('MVR 99,000.00')
-            ->assertSee('Application Turnaround')
+            ->assertSee('Unavailable properties')
+            ->assertSee('Leases created this month')
+            ->assertSee('Properties with active leases')
+            ->assertSee('Average submission-to-decision time')
             ->assertSee('Staff Viewing Performance')
             ->assertSee($staffUser->name)
             ->assertSee('Price: a little expensive')
             ->assertSee('Branch water leak')
             ->assertDontSee('Private branch repair');
+        $reportResponse->assertViewHas('report', fn (array $report): bool => $report['properties']['rented'] === 1
+            && $report['properties']['occupancy_rate'] === 50
+            && $report['payments']['collected'] === 14500.0
+            && $report['payments']['rent_collected'] === 12000.0
+            && $report['payments']['collected_rent_ytd'] === 12000.0
+            && $report['payments']['due_this_month'] === 17000.0
+            && $report['payments']['paid_due_this_month'] === 14500.0
+            && $report['payments']['due_collection_rate'] === 85.0);
+        $reportResponse->assertViewHas('monthlyCollections', function (Collection $monthlyCollections): bool {
+            $currentMonth = $monthlyCollections->firstWhere('label', now()->format('M Y'));
+
+            return $currentMonth !== null && $currentMonth['amount'] === 12000.0;
+        });
+        $reportResponse->assertViewHas('paymentTypeTotals', fn (Collection $totals): bool => $totals->get('rent') === 12000.0
+            && $totals->get('deposit') === 2500.0);
 
         $this->get(route('branch-manager.operations.viewings'))
             ->assertOk()
@@ -160,7 +196,7 @@ class BranchManagerReportsTest extends TestCase
             ->assertSee('Completed Viewings');
         $dashboard->assertViewHas('totalClients', 1);
         $dashboard->assertViewHas('totalOwners', 1);
-        $dashboard->assertViewHas('totalProperties', 1);
+        $dashboard->assertViewHas('totalProperties', 2);
         $dashboard->assertViewHas('pendingRegistrations', 0);
         $dashboard->assertViewHas('activeLeases', 1);
         $dashboard->assertViewHas('openMaintenance', 1);
@@ -174,6 +210,24 @@ class BranchManagerReportsTest extends TestCase
             ->assertSee('1 rent payment collected this month')
             ->assertSee($property->title)
             ->assertDontSee($otherProperty->title);
+    }
+
+    public function test_due_collection_rate_is_omitted_when_no_payments_are_due_yet(): void
+    {
+        $branch = Branch::create([
+            'name' => 'Male Branch',
+            'location' => 'male',
+            'address' => 'Male',
+        ]);
+        $manager = User::factory()->branchManager()->create(['branch_id' => $branch->id]);
+
+        $response = $this->actingAs($manager)
+            ->get(route('branch-manager.operations.reports'))
+            ->assertOk()
+            ->assertSee('No payments were due so far this month.');
+
+        $response->assertViewHas('report', fn (array $report): bool => $report['payments']['due_this_month'] === 0.0
+            && $report['payments']['due_collection_rate'] === null);
     }
 
     private function createProperty(Owner $owner, Branch $branch, string $title, string $status): Property
