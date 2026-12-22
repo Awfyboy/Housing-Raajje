@@ -20,6 +20,22 @@
         </div>
     </div>
 
+    @if (session('success'))
+        <div class="alert alert-success mb-4">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger mb-4">{{ session('error') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="alert alert-danger mb-4">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     {{-- Summary cards --}}
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
@@ -56,7 +72,7 @@
     <div class="row g-4 mb-4">
         {{-- Tenant & Lease details --}}
         <div class="col-12 col-lg-5">
-            <div class="hr-card h-100">
+            <div class="hr-card">
                 <h3 class="hr-card-title mb-3">Tenant &amp; Lease Details</h3>
                 <p class="eyebrow mb-1">Client</p>
                 <div class="fw-bold">{{ $lease->client->user->name ?? '—' }}</div>
@@ -68,7 +84,6 @@
                 <p class="eyebrow mb-1">Advance Payment</p>
                 <div class="fw-bold mb-3">MVR {{ number_format((float) $lease->advance_payment, 2) }}</div>
 
-                <p class="eyebrow mb-1">Property Image</p>
                 <div style="border-radius:8px; overflow:hidden; max-height:180px;">
                     <img
                         src="{{ $lease->property->image_url ?? asset(\App\Models\Entity\Property::DEFAULT_IMAGES[0]) }}"
@@ -76,6 +91,52 @@
                         style="width:100%; height:160px; object-fit:cover; display:block;"
                     >
                 </div>
+
+                @if (in_array($lease->status, ['pending_signature', 'draft'], true))
+                    @if (! $lease->owner_signed_at)
+                        <hr class="my-3">
+                        @php
+                            $advancePayment = $lease->payments->firstWhere('payment_type', 'advance');
+                            $upfrontPayment = $advancePayment ?? $lease->payments->first();
+                            $defaultDueDate = $upfrontPayment?->due_date?->format('Y-m-d')
+                                ?? optional($lease->start_date)->format('Y-m-d');
+                        @endphp
+
+                        <form method="POST" action="{{ route('owner.leases.sign', $lease) }}">
+                            @csrf
+                            <label for="payment_due_date" class="form-label fw-bold small">
+                                Confirm / Adjust Upfront Payment Due Date (Advance &amp; Deposit)
+                            </label>
+                            <input
+                                type="date"
+                                id="payment_due_date"
+                                name="payment_due_date"
+                                class="form-control"
+                                value="{{ old('payment_due_date', $defaultDueDate) }}"
+                            >
+                            <div class="form-text small text-muted-custom mt-1 mb-3">
+                                Only affects one-time Advance &amp; Deposit due dates. Recurring monthly rent keeps its schedule.
+                            </div>
+                            @error('payment_due_date')
+                                <div class="text-danger small mb-2">{{ $message }}</div>
+                            @enderror
+                            <button type="submit" class="btn-hr">Sign Lease Agreement</button>
+                        </form>
+                    @else
+                        <div class="alert alert-success mt-3 mb-0 py-2">
+                            You signed this lease on <strong>{{ $lease->owner_signed_at->format('d M Y, H:i') }}</strong>.
+                            @if ($lease->client_signed_at)
+                                Client has also signed — awaiting staff final activation.
+                            @else
+                                Waiting for the client to sign.
+                            @endif
+                        </div>
+                    @endif
+                @elseif ($lease->status === 'active')
+                    <div class="alert alert-success mt-3 mb-0 py-2">
+                        Lease is active until <strong>{{ optional($lease->end_date)->format('d M Y') }}</strong>.
+                    </div>
+                @endif
             </div>
         </div>
 
