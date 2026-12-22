@@ -136,6 +136,13 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $branch->id),
+                'Property registration submitted',
+                "A new property, {$property->title}, is waiting for branch review.",
+                'property_submitted'
+            );
+
             DB::commit();
 
             return redirect()->route('owner.properties.index')
@@ -177,8 +184,7 @@ class PropertyController extends Controller
         $completedViewings = Viewing::query()
             ->where('status', Viewing::STATUS_COMPLETED)
             ->whereNotNull('staff_id')
-            ->whereHas('application', fn ($query) =>
-                $query->where('property_id', $property->id)
+            ->whereHas('application', fn ($query) => $query->where('property_id', $property->id)
             );
 
         $totalViewings = (clone $completedViewings)->count();
@@ -190,8 +196,7 @@ class PropertyController extends Controller
             ->whereHas('viewing', function ($query) use ($property): void {
                 $query->where('status', Viewing::STATUS_COMPLETED)
                     ->whereNotNull('staff_id')
-                    ->whereHas('application', fn ($applicationQuery) =>
-                        $applicationQuery->where('property_id', $property->id)
+                    ->whereHas('application', fn ($applicationQuery) => $applicationQuery->where('property_id', $property->id)
                     );
             })
             ->selectRaw('reason_category, COUNT(*) as total')
@@ -257,7 +262,7 @@ class PropertyController extends Controller
 
         $data = $request->validate([
             'payment_due_date' => ['nullable', 'date'],
-            'payment_method'   => ['nullable', 'in:bank_transfer,cash,cheque,online'],
+            'payment_method' => ['nullable', 'in:bank_transfer,cash,cheque,online'],
         ]);
 
         try {
@@ -303,6 +308,17 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            $lease->load(['client.user', 'staff.user']);
+            $recipients = collect([
+                $lease->client?->user,
+                $lease->staff?->user,
+            ])->filter()->unique('id');
+            $this->notifyUsers($recipients,
+                'Lease signed by owner',
+                "The owner signed lease {$lease->lease_number}.",
+                'lease_owner_signed'
+            );
+
             DB::commit();
 
             return back()->with(
@@ -315,7 +331,7 @@ class PropertyController extends Controller
 
             return back()->withInput()->with(
                 'error',
-                'Something went wrong: ' . $e->getMessage()
+                'Something went wrong: '.$e->getMessage()
             );
         }
     }
@@ -325,7 +341,7 @@ class PropertyController extends Controller
     {
         $start = Carbon::parse($lease->start_date);
 
-        $monthlyRent   = (float) $lease->monthly_rent;
+        $monthlyRent = (float) $lease->monthly_rent;
         $advanceAmount = (float) $lease->advance_payment;
 
         $advanceCoversMonths = $advanceAmount > 0
@@ -448,6 +464,13 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $branch->id),
+                'Property resubmitted',
+                "{$property->title} was updated and is waiting for review.",
+                'property_resubmitted'
+            );
+
             DB::commit();
 
             return redirect()->route('owner.properties.index')
@@ -482,7 +505,15 @@ class PropertyController extends Controller
             'ip_address' => request()->ip(),
         ]);
 
+        $branchTeam = $this->branchTeamUsers((int) $property->branch_id);
         $property->delete();
+
+        $this->notifyUsers(
+            $branchTeam,
+            'Property removed',
+            "{$title} was removed by its owner.",
+            'property_deleted'
+        );
 
         return redirect()->route('owner.properties.index')
             ->with('success', 'Property deleted successfully.');

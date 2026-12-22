@@ -23,10 +23,10 @@ class PaymentController extends Controller
             'property.owner.user',
             'payments' => fn ($q) => $q->orderBy('due_date')->orderBy('id'),
         ])
-        ->where('client_id', $client->id)
-        ->where('status', Lease::STATUS_ACTIVE)
-        ->latest()
-        ->get();
+            ->where('client_id', $client->id)
+            ->where('status', Lease::STATUS_ACTIVE)
+            ->latest()
+            ->get();
 
         // Compute dynamic overdue status for pending payments
         foreach ($leases as $lease) {
@@ -56,7 +56,7 @@ class PaymentController extends Controller
         $nextPayment = $lease->payments->first(fn ($p) => $p->status !== Payment::STATUS_PAID);
 
         // Summary totals
-        $paidTotal   = (float) $lease->payments->where('status', Payment::STATUS_PAID)->sum('amount');
+        $paidTotal = (float) $lease->payments->where('status', Payment::STATUS_PAID)->sum('amount');
         $unpaidTotal = (float) $lease->payments->where('status', '!=', Payment::STATUS_PAID)->sum('amount');
 
         return view('client.payments.show', compact(
@@ -88,6 +88,7 @@ class PaymentController extends Controller
         $today = Carbon::today();
         if ($payment->payment_type === 'rent' && $payment->due_date && $payment->due_date->copy()->startOfDay()->gt($today)) {
             $daysLeft = (int) $today->diffInDays($payment->due_date->copy()->startOfDay());
+
             return back()->with('error', "Monthly rent payment unlocks on {$payment->due_date->format('d M Y')} (in {$daysLeft} day(s)).");
         }
 
@@ -110,10 +111,18 @@ class PaymentController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
+        $lease->loadMissing('staff.user');
+        $this->notifyUsers(
+            [$lease->staff?->user],
+            'Payment submitted for verification',
+            "A {$payment->payment_type} payment was submitted for lease {$lease->lease_number}.",
+            'payment_submitted'
+        );
+
         return back()->with('success', 'Payment reference submitted. Staff will verify and confirm your payment.');
     }
 
-    // Payment day count and due 
+    // Payment day count and due
     private function decoratePayments($payments): void
     {
         $today = Carbon::today();
@@ -123,6 +132,7 @@ class PaymentController extends Controller
                 $payment->display_status = Payment::STATUS_PAID;
                 $payment->days_diff = null;
                 $payment->due_text = null;
+
                 continue;
             }
 
@@ -130,6 +140,7 @@ class PaymentController extends Controller
                 $payment->display_status = $payment->status;
                 $payment->days_diff = null;
                 $payment->due_text = 'No due date';
+
                 continue;
             }
 
@@ -139,7 +150,7 @@ class PaymentController extends Controller
                 $daysOverdue = (int) $due->diffInDays($today);
                 $payment->display_status = Payment::STATUS_OVERDUE;
                 $payment->days_diff = -$daysOverdue;
-                $payment->due_text = "Overdue by {$daysOverdue} " . ($daysOverdue === 1 ? 'day' : 'days');
+                $payment->due_text = "Overdue by {$daysOverdue} ".($daysOverdue === 1 ? 'day' : 'days');
             } elseif ($due->equalTo($today)) {
                 $payment->display_status = 'due_today';
                 $payment->days_diff = 0;
@@ -148,7 +159,7 @@ class PaymentController extends Controller
                 $daysLeft = (int) $today->diffInDays($due);
                 $payment->display_status = Payment::STATUS_PENDING;
                 $payment->days_diff = $daysLeft;
-                $payment->due_text = "Due in {$daysLeft} " . ($daysLeft === 1 ? 'day' : 'days');
+                $payment->due_text = "Due in {$daysLeft} ".($daysLeft === 1 ? 'day' : 'days');
             }
         }
     }

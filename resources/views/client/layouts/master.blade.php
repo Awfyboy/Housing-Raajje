@@ -245,19 +245,33 @@
                 @auth
                     {{-- LOGGED IN ACTIONS --}}
                     <div class="d-flex align-items-center gap-2 order-lg-3">
+                        @php
+                            $headerNotifications = auth()->user()->unreadNotifications()->latest()->take(5)->get();
+                            $headerUnreadCount = auth()->user()->unreadNotifications()->count();
+                        @endphp
                         <div class="dropdown">
-                            <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="View notifications">
+                            <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
                                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                                 </svg>
-                                <span class="notification-dot"></span>
+                                @if ($headerUnreadCount > 0)
+                                    <span class="notification-dot"></span>
+                                @endif
                             </button>
-                            <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 280px;">
-                                <h6 class="mb-2">Notifications</h6>
-                                <a class="dropdown-item rounded py-2" href="{{ route('client.schedule.index') }}">Your viewing has been confirmed</a>
-                                <a class="dropdown-item rounded py-2" href="{{ url('/client/applications') }}">An application status was updated</a>
-                                <a class="dropdown-item rounded py-2" href="{{ url('/client/notifications') }}">View all notifications</a>
+                            <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 320px;">
+                                <h6 class="mb-2">New notifications</h6>
+                                @forelse ($headerNotifications as $notification)
+                                    <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item rounded py-2 text-start {{ $notification->read_at ? '' : 'fw-bold' }}">
+                                            {{ $notification->data['title'] ?? 'Notification' }}
+                                        </button>
+                                    </form>
+                                @empty
+                                    <div class="dropdown-item-text text-muted small">You're all caught up.</div>
+                                @endforelse
+                                <a class="dropdown-item rounded py-2 mt-1" href="{{ route('notifications.index') }}">View all notifications</a>
                             </div>
                         </div>
 

@@ -140,6 +140,18 @@ class AppointmentController extends Controller
             return $viewing;
         });
 
+        $viewing->load(['application.client.user', 'application.property.owner.user', 'staff.user']);
+        $this->notifyUsers(
+            [
+                $viewing->application?->client?->user,
+                $viewing->application?->property?->owner?->user,
+                $viewing->staff?->user,
+            ],
+            'Viewing scheduled',
+            "A viewing for {$viewing->application?->property?->title} is scheduled for {$start->format('d M Y, h:i A')}.",
+            'viewing_scheduled'
+        );
+
         return redirect()->route('receptionist.appointments.index')
             ->with('status', 'Appointment scheduled for '.$start->format('d M Y, h:i A').'.');
     }
@@ -159,6 +171,8 @@ class AppointmentController extends Controller
     public function update(Request $request, Viewing $viewing)
     {
         $this->authorizeAppointment($viewing);
+        $viewing->loadMissing(['application.client.user', 'application.property.owner.user', 'staff.user']);
+        $previousStaffUser = $viewing->staff?->user;
 
         $data = $request->validate([
             'staff_id' => ['required', 'integer'],
@@ -213,6 +227,19 @@ class AppointmentController extends Controller
             ]);
         });
 
+        $viewing->load(['application.client.user', 'application.property.owner.user', 'staff.user']);
+        $this->notifyUsers(
+            [
+                $viewing->application?->client?->user,
+                $viewing->application?->property?->owner?->user,
+                $viewing->staff?->user,
+                $previousStaffUser,
+            ],
+            'Viewing updated',
+            "The viewing for {$viewing->application?->property?->title} has been rescheduled or updated for {$start->format('d M Y, h:i A')}.",
+            'viewing_updated'
+        );
+
         return redirect()->route('receptionist.appointments.index')
             ->with('status', 'Appointment updated.');
 
@@ -236,6 +263,18 @@ class AppointmentController extends Controller
                 'ip_address' => request()->ip(),
             ]);
         });
+
+        $viewing->loadMissing(['application.client.user', 'application.property.owner.user', 'staff.user']);
+        $this->notifyUsers(
+            [
+                $viewing->application?->client?->user,
+                $viewing->application?->property?->owner?->user,
+                $viewing->staff?->user,
+            ],
+            'Viewing cancelled',
+            "The viewing for {$viewing->application?->property?->title} on {$viewing->scheduled_at->format('d M Y, h:i A')} was cancelled.",
+            'viewing_cancelled'
+        );
 
         return redirect()->route('receptionist.appointments.index')
             ->with('status', 'Appointment cancelled.');

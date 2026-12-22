@@ -16,7 +16,7 @@ class PaymentController extends Controller
     public function index(Request $request)
     {
         $branchId = Auth::user()->branch_id;
-        $today    = now()->toDateString();
+        $today = now()->toDateString();
 
         $payments = Payment::query()
             ->with(['lease.property', 'lease.client.user', 'recordedBy'])
@@ -25,8 +25,8 @@ class PaymentController extends Controller
             ->when($request->input('search'), function ($q, $search) {
                 $q->where(function ($q) use ($search) {
                     $q->where('transaction_reference', 'like', "%{$search}%")
-                      ->orWhereHas('lease', fn ($l) => $l->where('lease_number', 'like', "%{$search}%"))
-                      ->orWhereHas('lease.property', fn ($p) => $p->where('title', 'like', "%{$search}%"));
+                        ->orWhereHas('lease', fn ($l) => $l->where('lease_number', 'like', "%{$search}%"))
+                        ->orWhereHas('lease.property', fn ($p) => $p->where('title', 'like', "%{$search}%"));
                 });
             })
             ->when($request->input('status'), function ($q, $status) use ($today) {
@@ -34,14 +34,14 @@ class PaymentController extends Controller
                     $q->where('status', Payment::STATUS_PAID);
                 } elseif ($status === 'overdue') {
                     $q->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])
-                      ->whereNotNull('due_date')
-                      ->whereDate('due_date', '<', $today);
+                        ->whereNotNull('due_date')
+                        ->whereDate('due_date', '<', $today);
                 } elseif ($status === 'pending') {
                     $q->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])
-                      ->where(function ($sub) use ($today) {
-                          $sub->whereNull('due_date')
-                              ->orWhereDate('due_date', '>=', $today);
-                      });
+                        ->where(function ($sub) use ($today) {
+                            $sub->whereNull('due_date')
+                                ->orWhereDate('due_date', '>=', $today);
+                        });
                 } else {
                     $q->where('status', $status);
                 }
@@ -81,7 +81,7 @@ class PaymentController extends Controller
             'pending' => (float) (clone $unpaidQuery)
                 ->where(function ($q) use ($today) {
                     $q->whereNull('due_date')
-                      ->orWhereDate('due_date', '>=', $today);
+                        ->orWhereDate('due_date', '>=', $today);
                 })
                 ->sum('amount'),
         ];
@@ -108,7 +108,7 @@ class PaymentController extends Controller
             return back()->with('error', 'Lease must be fully signed (active) before confirming payments.');
         }
 
-        if (!$payment->payment_method) {
+        if (! $payment->payment_method) {
             return back()->with('error', 'Client has not selected a payment method yet.');
         }
 
@@ -121,21 +121,33 @@ class PaymentController extends Controller
         ]);
 
         $payment->update([
-            'status'                => Payment::STATUS_PAID,
-            'paid_at'               => now(),
+            'status' => Payment::STATUS_PAID,
+            'paid_at' => now(),
             'transaction_reference' => $data['transaction_reference'] ?: $payment->transaction_reference,
-            'notes'                 => $data['notes'] ?? $payment->notes,
-            'recorded_by'           => Auth::id(),
+            'notes' => $data['notes'] ?? $payment->notes,
+            'recorded_by' => Auth::id(),
         ]);
-        // Audit log for confirm payment 
+        // Audit log for confirm payment
         AuditLog::create([
-            'actor_id'    => Auth::id(),
-            'action'      => 'CONFIRM_PAYMENT',
+            'actor_id' => Auth::id(),
+            'action' => 'CONFIRM_PAYMENT',
             'entity_type' => 'Payment',
-            'entity_id'   => $payment->id,
+            'entity_id' => $payment->id,
             'description' => "Confirmed payment #{$payment->id} ({$payment->payment_type}) of MVR {$payment->amount} as paid.",
-            'ip_address'  => request()->ip(),
+            'ip_address' => request()->ip(),
         ]);
+
+        $payment->load(['lease.owner.user', 'lease.client.user']);
+        $recipients = collect([
+            $payment->lease?->owner?->user,
+            $payment->lease?->client?->user,
+        ])->filter()->unique('id');
+        $this->notifyUsers(
+            $recipients,
+            'Payment confirmed',
+            "A {$payment->payment_type} payment of MVR ".number_format((float) $payment->amount, 2).' was confirmed.',
+            'payment_confirmed'
+        );
 
         return back()->with('status', 'Payment confirmed as received.');
     }

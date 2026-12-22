@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
+use App\Models\Entity\AuditLog;
 use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
-use App\Models\Entity\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,8 +26,8 @@ class PropertyController extends Controller
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")
-                      ->orWhere('address', 'like', "%{$search}%")
-                      ->orWhere('location', 'like', "%{$search}%");
+                        ->orWhere('address', 'like', "%{$search}%")
+                        ->orWhere('location', 'like', "%{$search}%");
                 });
             })
             ->when($statusFilter, function ($query, $statusFilter) {
@@ -88,13 +88,13 @@ class PropertyController extends Controller
             ->latest('submitted_at')
             ->first();
 
-        if (!$reg) {
+        if (! $reg) {
             return back()->with('error', 'No pending registration found for this property.');
         }
 
         DB::transaction(function () use ($reg, $property) {
             $reg->update([
-                'status'      => PropertyRegistration::STATUS_APPROVED,
+                'status' => PropertyRegistration::STATUS_APPROVED,
                 'reviewed_by' => auth()->id(),
                 'reviewed_at' => now(),
             ]);
@@ -102,14 +102,22 @@ class PropertyController extends Controller
             $property->update(['status' => Property::STATUS_AVAILABLE]);
 
             AuditLog::create([
-                'actor_id'    => auth()->id(),
-                'action'      => 'APPROVE_PROPERTY',
+                'actor_id' => auth()->id(),
+                'action' => 'APPROVE_PROPERTY',
                 'entity_type' => 'Property',
-                'entity_id'   => $property->id,
+                'entity_id' => $property->id,
                 'description' => "Approved property registration for: {$property->title}.",
-                'ip_address'  => request()->ip(),
+                'ip_address' => request()->ip(),
             ]);
         });
+
+        $property->loadMissing('owner.user');
+        $this->notifyUsers(
+            [$property->owner?->user],
+            'Property approved',
+            "{$property->title} has been approved and is now available.",
+            'property_approved'
+        );
 
         return back()->with('status', "Property \"{$property->title}\" approved and published.");
     }
@@ -130,25 +138,33 @@ class PropertyController extends Controller
             ->latest('submitted_at')
             ->first();
 
-        if (!$reg) {
+        if (! $reg) {
             return back()->with('error', 'No pending registration found for this property.');
         }
 
         $reg->update([
-            'status'           => PropertyRegistration::STATUS_REJECTED,
-            'reviewed_by'      => auth()->id(),
-            'reviewed_at'      => now(),
+            'status' => PropertyRegistration::STATUS_REJECTED,
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
             'rejection_reason' => $data['reason'],
         ]);
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'REJECT_PROPERTY',
+            'actor_id' => auth()->id(),
+            'action' => 'REJECT_PROPERTY',
             'entity_type' => 'Property',
-            'entity_id'   => $property->id,
+            'entity_id' => $property->id,
             'description' => "Rejected property registration for: {$property->title}. Reason: {$data['reason']}",
-            'ip_address'  => request()->ip(),
+            'ip_address' => request()->ip(),
         ]);
+
+        $property->loadMissing('owner.user');
+        $this->notifyUsers(
+            [$property->owner?->user],
+            'Property needs changes',
+            "{$property->title} was not approved. Reason: {$data['reason']}",
+            'property_rejected'
+        );
 
         return back()->with('status', "Property \"{$property->title}\" rejected.");
     }

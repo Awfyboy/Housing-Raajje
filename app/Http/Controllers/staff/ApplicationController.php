@@ -93,6 +93,20 @@ class ApplicationController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        $application->loadMissing(['client.user', 'property.owner.user']);
+        $this->notifyUsers(
+            [$application->client?->user],
+            'Application approved',
+            "Your application for {$application->property?->title} has been approved.",
+            'application_approved'
+        );
+        $this->notifyUsers(
+            [$application->property?->owner?->user],
+            'Application approved',
+            "A client's application for {$application->property?->title} has been approved.",
+            'application_approved'
+        );
+
         return redirect()->route('staff.applications.show', $application)
             ->with('status', 'Application approved.');
     }
@@ -120,6 +134,18 @@ class ApplicationController extends Controller
             'reviewed_at' => now(),
             'rejection_reason' => $data['rejection_reason'] ?? null,
         ]);
+
+        $application->loadMissing(['client.user', 'property.owner.user']);
+        $message = "The application for {$application->property?->title} was not approved.";
+        if (! empty($data['rejection_reason'])) {
+            $message .= ' Reason: '.$data['rejection_reason'];
+        }
+        $this->notifyUsers(
+            [$application->client?->user, $application->property?->owner?->user],
+            'Application rejected',
+            $message,
+            'application_rejected'
+        );
 
         return redirect()->route('staff.applications.show', $application)
             ->with('status', 'Application rejected.');

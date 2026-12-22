@@ -34,13 +34,12 @@ class PropertyController extends Controller
         $properties = $query->latest()->paginate(15)->withQueryString();
 
         $stats = [
-            'total'       => Property::count(),
-            'pending'     => Property::where('status', Property::STATUS_PENDING)->count(),
-            'available'   => Property::where('status', Property::STATUS_AVAILABLE)->count(),
-            'rented'      => Property::where('status', Property::STATUS_RENTED)->count(),
+            'total' => Property::count(),
+            'pending' => Property::where('status', Property::STATUS_PENDING)->count(),
+            'available' => Property::where('status', Property::STATUS_AVAILABLE)->count(),
+            'rented' => Property::where('status', Property::STATUS_RENTED)->count(),
             'unavailable' => Property::where('status', Property::STATUS_UNAVAILABLE)->count(),
         ];
-
 
         $branches = Branch::orderBy('name')->get(['id', 'name']);
 
@@ -75,7 +74,7 @@ class PropertyController extends Controller
 
         DB::transaction(function () use ($reg, $property) {
             $reg->update([
-                'status'      => PropertyRegistration::STATUS_APPROVED,
+                'status' => PropertyRegistration::STATUS_APPROVED,
                 'reviewed_by' => auth()->id(),
                 'reviewed_at' => now(),
             ]);
@@ -84,20 +83,28 @@ class PropertyController extends Controller
 
             // Audit Log: Property Approved
             AuditLog::create([
-                'actor_id'    => auth()->id(),
-                'action'      => 'APPROVE_PROPERTY',
+                'actor_id' => auth()->id(),
+                'action' => 'APPROVE_PROPERTY',
                 'entity_type' => 'Property',
-                'entity_id'   => $property->id,
+                'entity_id' => $property->id,
                 'description' => "Approved property registration #{$reg->id} for “{$property->title}” and set status to available.",
-                'details'     => [
+                'details' => [
                     'registration_id' => $reg->id,
-                    'owner_id'        => $property->owner_id,
-                    'new_status'      => Property::STATUS_AVAILABLE,
+                    'owner_id' => $property->owner_id,
+                    'new_status' => Property::STATUS_AVAILABLE,
                 ],
                 'ip_address' => request()->ip(),
                 'user_agent' => request()->userAgent(),
             ]);
         });
+
+        $property->loadMissing('owner.user');
+        $this->notifyUsers(
+            [$property->owner?->user],
+            'Property approved',
+            "{$property->title} has been approved and is now available.",
+            'property_approved'
+        );
 
         return back()->with('success', "Property “{$property->title}” approved and set to Available.");
     }
@@ -118,51 +125,69 @@ class PropertyController extends Controller
         }
 
         $reg->update([
-            'status'           => PropertyRegistration::STATUS_REJECTED,
-            'reviewed_by'      => auth()->id(),
-            'reviewed_at'      => now(),
+            'status' => PropertyRegistration::STATUS_REJECTED,
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
             'rejection_reason' => $data['reason'],
         ]);
 
         // Audit Log: Property Rejected
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'REJECT_PROPERTY',
+            'actor_id' => auth()->id(),
+            'action' => 'REJECT_PROPERTY',
             'entity_type' => 'Property',
-            'entity_id'   => $property->id,
+            'entity_id' => $property->id,
             'description' => "Rejected property registration #{$reg->id} for “{$property->title}”: {$data['reason']}",
-            'details'     => [
-                'registration_id'  => $reg->id,
-                'owner_id'         => $property->owner_id,
+            'details' => [
+                'registration_id' => $reg->id,
+                'owner_id' => $property->owner_id,
                 'rejection_reason' => $data['reason'],
             ],
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
 
+        $property->loadMissing('owner.user');
+        $this->notifyUsers(
+            [$property->owner?->user],
+            'Property needs changes',
+            "{$property->title} was not approved. Reason: {$data['reason']}",
+            'property_rejected'
+        );
+
         return back()->with('success', "Property “{$property->title}” rejected.");
     }
 
     public function destroy(Property $property)
     {
-        $title    = $property->title;
+        $title = $property->title;
         $propertyId = $property->id;
-        $ownerId  = $property->owner_id;
+        $ownerId = $property->owner_id;
+
+        $property->loadMissing('owner.user');
+        $ownerUser = $property->owner?->user;
 
         // Delete first, log after — same pattern as BranchController
         $property->delete();
 
         // Audit Log: Property Deleted
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'DELETE_PROPERTY',
+            'actor_id' => auth()->id(),
+            'action' => 'DELETE_PROPERTY',
             'entity_type' => 'Property',
-            'entity_id'   => $propertyId,
+            'entity_id' => $propertyId,
             'description' => "Deleted property: “{$title}”.",
-            'details'     => ['owner_id' => $ownerId],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'details' => ['owner_id' => $ownerId],
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$ownerUser],
+            'Property removed by administrator',
+            "Your property, {$title}, was removed by an administrator.",
+            'property_deleted_by_admin'
+        );
 
         return redirect()
             ->route('admin.properties.index')

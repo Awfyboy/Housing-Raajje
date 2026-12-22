@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Application;
 use App\Models\Entity\AuditLog;
-use App\Models\Entity\Property;
 use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
+use App\Models\Entity\Property;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +62,7 @@ class PropertyController extends Controller
     }
 
     // Show single property details
-    
+
     public function show(Property $property)
     {
         $client = auth()->check()
@@ -129,7 +129,6 @@ class PropertyController extends Controller
         ));
     }
 
-
     // Sign a pending lease agreement from the client side
     public function signLease(Request $request, Lease $lease)
     {
@@ -183,6 +182,17 @@ class PropertyController extends Controller
                 'user_agent' => request()->userAgent(),
             ]);
 
+            $lease->load(['owner.user', 'staff.user']);
+            $recipients = collect([
+                $lease->owner?->user,
+                $lease->staff?->user,
+            ])->filter()->unique('id');
+            $this->notifyUsers($recipients,
+                'Lease signed by client',
+                "The client signed lease {$lease->lease_number}.",
+                'lease_client_signed'
+            );
+
             DB::commit();
 
             return back()->with(
@@ -195,7 +205,7 @@ class PropertyController extends Controller
 
             return back()->withInput()->with(
                 'error',
-                'Something went wrong: ' . $e->getMessage()
+                'Something went wrong: '.$e->getMessage()
             );
         }
     }
@@ -284,6 +294,14 @@ class PropertyController extends Controller
                 'user_agent' => request()->userAgent(),
             ]);
 
+            $property->loadMissing('owner.user');
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $property->branch_id)->merge([$property->owner?->user]),
+                'New application received',
+                "A client submitted an application for {$property->title}.",
+                'application_submitted'
+            );
+
             DB::commit();
 
             return back()
@@ -328,6 +346,15 @@ class PropertyController extends Controller
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        $application->loadMissing('property.owner.user');
+        $this->notifyUsers(
+            $this->branchTeamUsers((int) $application->property?->branch_id)
+                ->merge([$application->property?->owner?->user]),
+            'Application withdrawn',
+            "The application for {$application->property?->title} was withdrawn.",
+            'application_withdrawn'
+        );
 
         return back()->with('success', 'Application withdrawn successfully.');
     }

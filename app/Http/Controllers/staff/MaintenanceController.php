@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
+use App\Models\Entity\AuditLog;
 use App\Models\Entity\MaintenanceRequest;
 use App\Models\Entity\Property;
 use App\Models\Entity\Staff;
-use App\Models\Entity\AuditLog;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class MaintenanceController extends Controller
 {
@@ -26,8 +26,8 @@ class MaintenanceController extends Controller
             ->when($request->input('search'), function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")
-                      ->orWhere('description', 'like', "%{$search}%")
-                      ->orWhereHas('property', fn ($p) => $p->where('title', 'like', "%{$search}%"));
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhereHas('property', fn ($p) => $p->where('title', 'like', "%{$search}%"));
                 });
             })
             // filter by status (open / resolved)
@@ -71,10 +71,10 @@ class MaintenanceController extends Controller
         $staff = $this->resolveStaff();
 
         $data = $request->validate([
-            'property_id'       => ['required', 'exists:properties,id'],
-            'title'             => ['required', 'string', 'max:255'],
-            'description'       => ['required', 'string', 'max:5000'],
-            'priority'          => ['required', 'in:low,medium,high,urgent'],
+            'property_id' => ['required', 'exists:properties,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:5000'],
+            'priority' => ['required', 'in:low,medium,high,urgent'],
             'assigned_staff_id' => ['nullable', 'exists:staff,id'],
         ]);
 
@@ -84,29 +84,39 @@ class MaintenanceController extends Controller
 
         $maintenance = DB::transaction(function () use ($data, $staff, $property) {
             $maintenance = MaintenanceRequest::create([
-                'property_id'       => $property->id,
-                'reported_by'       => Auth::id(),                       // users.id
+                'property_id' => $property->id,
+                'reported_by' => Auth::id(),                       // users.id
                 'assigned_staff_id' => $data['assigned_staff_id'] ?? $staff->id, // staff.id
-                'lease_id'          => null,
-                'title'             => $data['title'],
-                'description'       => $data['description'],
-                'priority'          => $data['priority'],
-                'status'            => 'open',
-                'reported_at'       => now(),
+                'lease_id' => null,
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'priority' => $data['priority'],
+                'status' => 'open',
+                'reported_at' => now(),
             ]);
 
             // audit log: staff created a maintenance request on a property
             AuditLog::create([
-                'actor_id'    => Auth::id(),
-                'action'      => 'CREATE_MAINTENANCE_REQUEST',
+                'actor_id' => Auth::id(),
+                'action' => 'CREATE_MAINTENANCE_REQUEST',
                 'entity_type' => 'MaintenanceRequest',
-                'entity_id'   => $maintenance->id,
+                'entity_id' => $maintenance->id,
                 'description' => "Created maintenance request #{$maintenance->id} for property {$property->title} (owner: {$property->owner->user->name}).",
-                'ip_address'  => request()->ip(),
+                'ip_address' => request()->ip(),
             ]);
 
             return $maintenance;
         });
+
+        $maintenance->load(['property.owner.user', 'assignedStaff.user']);
+        $this->notifyUsers([
+            $maintenance->property?->owner?->user,
+            $maintenance->assignedStaff?->user,
+        ],
+            'New maintenance request',
+            "Maintenance request #{$maintenance->id}: {$maintenance->title}",
+            'maintenance_created'
+        );
 
         return redirect()
             ->route('staff.maintenance.show', $maintenance)
@@ -156,22 +166,40 @@ class MaintenanceController extends Controller
 
         DB::transaction(function () use ($maintenance, $data) {
             $maintenance->update([
-                'status'           => 'resolved',
-                'resolved_at'      => now(),
+                'status' => 'resolved',
+                'resolved_at' => now(),
                 'resolution_notes' => $data['resolution_notes'],
             ]);
 
             // audit log: request marked resolved
             AuditLog::create([
-                'actor_id'    => Auth::id(),
-                'action'      => 'RESOLVE_MAINTENANCE_REQUEST',
+                'actor_id' => Auth::id(),
+                'action' => 'RESOLVE_MAINTENANCE_REQUEST',
                 'entity_type' => 'MaintenanceRequest',
-                'entity_id'   => $maintenance->id,
+                'entity_id' => $maintenance->id,
                 'description' => "Marked maintenance request #{$maintenance->id} as resolved.",
-                'details'     => json_encode(['resolution_notes' => $data['resolution_notes']]),
-                'ip_address'  => request()->ip(),
+                'details' => json_encode(['resolution_notes' => $data['resolution_notes']]),
+                'ip_address' => request()->ip(),
             ]);
         });
+
+        $maintenance->loadMissing([
+            'property.owner.user',
+            'reporter',
+            'lease.client.user',
+            'assignedStaff.user',
+        ]);
+        $this->notifyUsers(
+            [
+                $maintenance->property?->owner?->user,
+                $maintenance->reporter,
+                $maintenance->lease?->client?->user,
+                $maintenance->assignedStaff?->user,
+            ],
+            'Maintenance request resolved',
+            "Maintenance request #{$maintenance->id} ({$maintenance->title}) was resolved.",
+            'maintenance_resolved'
+        );
 
         return back()->with('status', 'Maintenance request marked as resolved.');
     }
@@ -184,21 +212,39 @@ class MaintenanceController extends Controller
 
         DB::transaction(function () use ($maintenance) {
             $maintenance->update([
-                'status'           => 'open',
-                'resolved_at'      => null,
+                'status' => 'open',
+                'resolved_at' => null,
                 'resolution_notes' => null,
             ]);
 
             // audit log: request reopened
             AuditLog::create([
-                'actor_id'    => Auth::id(),
-                'action'      => 'REOPEN_MAINTENANCE_REQUEST',
+                'actor_id' => Auth::id(),
+                'action' => 'REOPEN_MAINTENANCE_REQUEST',
                 'entity_type' => 'MaintenanceRequest',
-                'entity_id'   => $maintenance->id,
+                'entity_id' => $maintenance->id,
                 'description' => "Reopened maintenance request #{$maintenance->id}.",
-                'ip_address'  => request()->ip(),
+                'ip_address' => request()->ip(),
             ]);
         });
+
+        $maintenance->loadMissing([
+            'property.owner.user',
+            'reporter',
+            'lease.client.user',
+            'assignedStaff.user',
+        ]);
+        $this->notifyUsers(
+            [
+                $maintenance->property?->owner?->user,
+                $maintenance->reporter,
+                $maintenance->lease?->client?->user,
+                $maintenance->assignedStaff?->user,
+            ],
+            'Maintenance request reopened',
+            "Maintenance request #{$maintenance->id} ({$maintenance->title}) was reopened.",
+            'maintenance_reopened'
+        );
 
         return back()->with('status', 'Maintenance request reopened.');
     }

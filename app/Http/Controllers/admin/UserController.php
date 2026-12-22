@@ -2,24 +2,24 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UserRoles;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Entity\Admin;
+use App\Models\Entity\AuditLog;
 use App\Models\Entity\Branch;
 use App\Models\Entity\BranchManager;
-use App\Models\Entity\Staff;
-use App\Models\Entity\Receptionist;
 use App\Models\Entity\Client;
 use App\Models\Entity\Owner;
-use App\Models\Entity\AuditLog; 
-use App\Enums\UserRoles;
+use App\Models\Entity\Receptionist;
+use App\Models\Entity\Staff;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    //The Super Admin ID cannot be demoted, suspended, or deleted.
+    // The Super Admin ID cannot be demoted, suspended, or deleted.
     private const SUPER_ADMIN_ID = 1;
 
     public function index(Request $request)
@@ -37,7 +37,7 @@ class UserController extends Controller
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%");
                 });
             })
             ->when($roleFilter, function ($query, $roleFilter) {
@@ -60,7 +60,7 @@ class UserController extends Controller
     {
         // Load all possible profile relationships
         $user->load(['admin', 'branchManager', 'staffProfile', 'receptionist']);
-        
+
         // Fetch the audit logs related to this user's role creation and changes
         $roleHistory = AuditLog::where('entity_id', $user->id)
             ->where('entity_type', 'User')
@@ -124,21 +124,28 @@ class UserController extends Controller
         $this->createRoleProfile($user);
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'CREATE_USER',
+            'actor_id' => auth()->id(),
+            'action' => 'CREATE_USER',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
+            'entity_id' => $user->id,
             'description' => "Created new user: {$user->name} ({$user->role->label()}).",
-            'details'     => [
-                'role'      => $user->role->value,
+            'details' => [
+                'role' => $user->role->value,
                 'branch_id' => $user->branch_id,
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
 
+        $this->notifyUsers(
+            [$user],
+            'Account created',
+            'An account has been created for you. You can now sign in to Housing 4 Raajje.',
+            'account_created'
+        );
+
         return redirect()->route('admin.users.index')
-            ->with('status', "{$user->name} has been created as a " . $user->role->label() . ".");
+            ->with('status', "{$user->name} has been created as a ".$user->role->label().'.');
     }
 
     public function edit(User $user)
@@ -177,7 +184,7 @@ class UserController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email,' . $user->id],
+            'email' => ['required', 'email', 'unique:users,email,'.$user->id],
             'role' => ['required', 'in:staff,receptionist,branch_manager,client,property_owner,admin'],
             'branch_id' => [$isStaffRole ? 'required' : 'nullable', 'exists:branches,id'],
         ]);
@@ -192,7 +199,7 @@ class UserController extends Controller
             'branch_id' => $data['branch_id'] ?? null,
         ]);
 
-        // If role changed, remove old profile and ensure the new profile exists 
+        // If role changed, remove old profile and ensure the new profile exists
         if ($roleChanged) {
             // Remove the old profile record from the previous role's table
             $this->removeRoleProfile($user, $oldRole);
@@ -201,36 +208,43 @@ class UserController extends Controller
             $this->createRoleProfile($user);
 
             AuditLog::create([
-                'actor_id'    => auth()->id(),
-                'action'      => 'CHANGE_ROLE',
+                'actor_id' => auth()->id(),
+                'action' => 'CHANGE_ROLE',
                 'entity_type' => 'User',
-                'entity_id'   => $user->id,
+                'entity_id' => $user->id,
                 'description' => "Changed role of {$user->name} from {$oldRole} to {$user->role->label()}.",
-                'details'     => [
+                'details' => [
                     'old_role' => $oldRole,
                     'new_role' => $user->role->value,
-                    'branch_id' => $user->branch_id, 
+                    'branch_id' => $user->branch_id,
                 ],
-                'ip_address'  => request()->ip(),
-                'user_agent'  => request()->userAgent(),
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
             ]);
         }
 
         // Audit Log: General Update
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'UPDATE_USER',
+            'actor_id' => auth()->id(),
+            'action' => 'UPDATE_USER',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
+            'entity_id' => $user->id,
             'description' => "Updated details for {$user->name}.",
-            'details'     => [
-                'name'      => $user->name,
-                'email'     => $user->email,
+            'details' => [
+                'name' => $user->name,
+                'email' => $user->email,
                 'branch_id' => $user->branch_id,
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$user],
+            'Account details updated',
+            'An administrator updated your account details or role.',
+            'account_updated'
+        );
 
         // If admin demoted THEMSELVES, force logout
         if ($user->id === auth()->id() && $roleChanged) {
@@ -274,17 +288,17 @@ class UserController extends Controller
         }
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'SUSPEND_USER',
+            'actor_id' => auth()->id(),
+            'action' => 'SUSPEND_USER',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
+            'entity_id' => $user->id,
             'description' => "Suspended user {$user->name} ({$user->email}).",
-            'details'     => [
-                'role'   => $user->role->value,
+            'details' => [
+                'role' => $user->role->value,
                 'status' => 'suspended',
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
 
         return back()->with('status', "{$user->name} has been suspended.");
@@ -295,18 +309,25 @@ class UserController extends Controller
         $user->update(['status' => 'active']);
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'REACTIVATE_USER',
+            'actor_id' => auth()->id(),
+            'action' => 'REACTIVATE_USER',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
+            'entity_id' => $user->id,
             'description' => "Reactivated user {$user->name}.",
-            'details'     => [
-                'role'   => $user->role->value,
+            'details' => [
+                'role' => $user->role->value,
                 'status' => 'active',
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$user],
+            'Account reactivated',
+            'Your Housing 4 Raajje account has been reactivated.',
+            'account_reactivated'
+        );
 
         return back()->with('status', "{$user->name} has been reactivated.");
     }
@@ -326,19 +347,19 @@ class UserController extends Controller
         }
 
         $name = $user->name;
-        
+
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'DELETE_USER',
+            'actor_id' => auth()->id(),
+            'action' => 'DELETE_USER',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
+            'entity_id' => $user->id,
             'description' => "Deleted user {$name} ({$user->email}).",
-            'details'     => [
-                'role'  => $user->role->value,
+            'details' => [
+                'role' => $user->role->value,
                 'email' => $user->email,
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
 
         $user->delete();
@@ -374,18 +395,25 @@ class UserController extends Controller
         }
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'APPROVE_REQUEST',
+            'actor_id' => auth()->id(),
+            'action' => 'APPROVE_REQUEST',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
-            'description' => "Approved " . str_replace('_', ' ', $actionType) . " for {$user->name}.",
-            'details'     => [
+            'entity_id' => $user->id,
+            'description' => 'Approved '.str_replace('_', ' ', $actionType)." for {$user->name}.",
+            'details' => [
                 'request_type' => $actionType,
-                'new_value'    => $user->admin_request_note,
+                'new_value' => $user->admin_request_note,
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$user],
+            'Account request approved',
+            'Your requested account change has been approved.',
+            'account_request_approved'
+        );
 
         return back()->with('status', "Request for {$user->name} approved.");
     }
@@ -401,17 +429,24 @@ class UserController extends Controller
         ]);
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'REJECT_REQUEST',
+            'actor_id' => auth()->id(),
+            'action' => 'REJECT_REQUEST',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
-            'description' => "Rejected " . str_replace('_', ' ', $actionType) . " for {$user->name}.",
-            'details'     => [
+            'entity_id' => $user->id,
+            'description' => 'Rejected '.str_replace('_', ' ', $actionType)." for {$user->name}.",
+            'details' => [
                 'request_type' => $actionType,
             ],
-            'ip_address'  => request()->ip(),
-            'user_agent'  => request()->userAgent(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$user],
+            'Account request declined',
+            'Your requested account change was not approved.',
+            'account_request_rejected'
+        );
 
         return back()->with('status', "Request for {$user->name} rejected.");
     }
@@ -481,11 +516,11 @@ class UserController extends Controller
         $existingIds = $model::pluck('employee_number')->toArray();
         $counter = 1;
 
-        while (in_array($prefix . str_pad($counter, 3, '0', STR_PAD_LEFT), $existingIds)) {
+        while (in_array($prefix.str_pad($counter, 3, '0', STR_PAD_LEFT), $existingIds)) {
             $counter++;
         }
 
-        return $prefix . str_pad($counter, 3, '0', STR_PAD_LEFT);
+        return $prefix.str_pad($counter, 3, '0', STR_PAD_LEFT);
     }
 
     /**

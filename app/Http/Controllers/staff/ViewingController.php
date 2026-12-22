@@ -176,6 +176,14 @@ class ViewingController extends Controller
             ]);
         });
 
+        $viewing->loadMissing('application.property.owner.user');
+        $this->notifyUsers(
+            [$viewing->application?->property?->owner?->user],
+            'Viewing feedback recorded',
+            "Feedback has been recorded for a viewing at {$viewing->application?->property?->title}.",
+            'viewing_feedback_recorded'
+        );
+
         return redirect()->route('staff.viewings.feedback.show', $viewing)
             ->with('status', 'Viewing completed and client feedback saved.');
     }

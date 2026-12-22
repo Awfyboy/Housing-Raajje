@@ -134,6 +134,17 @@ class SupportTicketController extends Controller
             return $ticket;
         });
 
+        $supportTeam = User::query()
+            ->where('branch_id', $ticket->branch_id)
+            ->whereIn('role', [UserRoles::BRANCH_MANAGER->value, UserRoles::RECEPTIONIST->value])
+            ->get();
+        $this->notifyUsers(
+            $supportTeam,
+            'New support inquiry',
+            "Inquiry #{$ticket->id} was submitted: {$ticket->subject}.",
+            'support_ticket_created'
+        );
+
         return redirect()
             ->route($this->routePrefixFor($user).'.show', $ticket)
             ->with('success', 'Your inquiry has been submitted.');
@@ -199,6 +210,14 @@ class SupportTicketController extends Controller
             );
         });
 
+        $ticket->loadMissing(['user', 'assignee']);
+        $this->notifyUsers(
+            [$ticket->user, $ticket->assignee],
+            'New support reply',
+            "A new reply was added to inquiry #{$ticket->id}: {$ticket->subject}.",
+            'support_ticket_reply'
+        );
+
         return $this->ticketRedirect($user, $ticket)->with('success', 'Your reply has been added.');
     }
 
@@ -257,6 +276,14 @@ class SupportTicketController extends Controller
                 ],
             );
         });
+
+        $ticket->loadMissing('user');
+        $this->notifyUsers(
+            [$assignee, $ticket->user],
+            'Support inquiry assigned',
+            "Inquiry #{$ticket->id} has been assigned to {$assignee->name}.",
+            'support_ticket_assigned'
+        );
 
         $redirect = $user->can('view', $ticket)
             ? $this->ticketRedirect($user, $ticket)
@@ -332,6 +359,14 @@ class SupportTicketController extends Controller
             );
         });
 
+        $ticket->loadMissing(['user', 'assignee']);
+        $this->notifyUsers(
+            [$ticket->user, $ticket->assignee],
+            'Support inquiry updated',
+            "Inquiry #{$ticket->id} status changed to ".str_replace('_', ' ', $status).'.',
+            'support_ticket_status'
+        );
+
         return $this->ticketRedirect($user, $ticket)->with('success', 'The inquiry status has been updated.');
     }
 
@@ -368,6 +403,14 @@ class SupportTicketController extends Controller
                 ],
             );
         });
+
+        $ticket->loadMissing(['user', 'assignee']);
+        $this->notifyUsers(
+            [$ticket->user, $ticket->assignee],
+            'Support inquiry reopened',
+            "Inquiry #{$ticket->id} has been reopened.",
+            'support_ticket_reopened'
+        );
 
         return $this->ticketRedirect($user, $ticket)->with('success', 'The inquiry has been reopened.');
     }
