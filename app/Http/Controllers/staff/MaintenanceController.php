@@ -113,12 +113,13 @@ class MaintenanceController extends Controller
         $maintenance->load(['property.owner.user', 'assignedStaff.user']);
         $recipients = collect([
             $maintenance->property?->owner?->user,
-            $maintenance->assignedStaff?->user,
+            $maintenance->assignedStaff?->user?->id === Auth::id()
+                ? null
+                : $maintenance->assignedStaff?->user,
         ])->filter()->unique('id');
         Notification::send($recipients, new DatabaseNotification(
             'New maintenance request',
             "Maintenance request #{$maintenance->id}: {$maintenance->title}",
-            route('staff.maintenance.show', $maintenance),
             'maintenance_created'
         ));
 

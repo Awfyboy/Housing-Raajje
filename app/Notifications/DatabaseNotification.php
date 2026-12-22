@@ -12,7 +12,6 @@ class DatabaseNotification extends Notification
     public function __construct(
         private readonly string $title,
         private readonly string $message,
-        private readonly string $url,
         private readonly string $type,
     ) {}
 
@@ -36,7 +35,6 @@ class DatabaseNotification extends Notification
         return [
             'title' => $this->title,
             'message' => $this->message,
-            'url' => $this->url,
             'type' => $this->type,
         ];
     }

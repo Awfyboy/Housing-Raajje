@@ -194,7 +194,6 @@ class PropertyController extends Controller
             Notification::send($recipients, new DatabaseNotification(
                 'Lease signed by client',
                 "The client signed lease {$lease->lease_number}.",
-                route('client.payments.show', $lease),
                 'lease_client_signed'
             ));
 

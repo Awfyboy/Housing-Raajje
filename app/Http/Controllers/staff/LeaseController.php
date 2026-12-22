@@ -206,12 +206,10 @@ class LeaseController extends Controller
             $recipients = collect([
                 $lease->owner?->user,
                 $lease->client?->user,
-                $lease->staff?->user,
             ])->filter()->unique('id');
             Notification::send($recipients, new DatabaseNotification(
                 'Lease awaiting signatures',
                 "Lease {$lease->lease_number} has been prepared for {$lease->property->title}.",
-                route('staff.leases.show', $lease),
                 'lease_pending_signature'
             ));
 
@@ -298,16 +296,14 @@ class LeaseController extends Controller
                 'ip_address' => $request->ip(),
             ]);
         });
-        $lease->load(['property', 'owner.user', 'client.user', 'staff.user']);
+        $lease->load(['property', 'owner.user', 'client.user']);
         $recipients = collect([
             $lease->owner?->user,
             $lease->client?->user,
-            $lease->staff?->user,
         ])->filter()->unique('id');
         Notification::send($recipients, new DatabaseNotification(
             'Lease activated',
             "Lease {$lease->lease_number} is now active.",
-            route('staff.leases.show', $lease),
             'lease_active'
         ));
 

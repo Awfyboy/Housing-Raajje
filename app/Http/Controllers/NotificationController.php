@@ -27,9 +27,7 @@ class NotificationController extends Controller
 
         $databaseNotification->markAsRead();
 
-        $url = $databaseNotification->data['url'] ?? route(auth()->user()->dashboardRoute());
-
-        return redirect()->to($url);
+        return redirect()->route('notifications.index');
     }
 
     public function markAllRead(): RedirectResponse

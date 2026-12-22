@@ -19,7 +19,6 @@ class NotificationFeatureTest extends TestCase
         Notification::send($user, new DatabaseNotification(
             'Test notification',
             'This is a test message.',
-            '/client/dashboard',
             'test'
         ));
 
@@ -30,9 +29,10 @@ class NotificationFeatureTest extends TestCase
         $this->assertNull($databaseNotification->read_at);
 
         $response = $this->actingAs($user)
+            ->from(route('notifications.index'))
             ->post(route('notifications.read', $databaseNotification->id));
 
-        $response->assertRedirect('/client/dashboard');
+        $response->assertRedirect(route('notifications.index'));
         $this->assertNotNull($databaseNotification->fresh()->read_at);
     }
 
@@ -44,7 +44,6 @@ class NotificationFeatureTest extends TestCase
         Notification::send($owner, new DatabaseNotification(
             'Owner notice',
             'Private owner notification.',
-            '/owner/dashboard',
             'owner_notice'
         ));
 

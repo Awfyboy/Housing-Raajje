@@ -147,7 +147,6 @@ class PaymentController extends Controller
         Notification::send($recipients, new DatabaseNotification(
             'Rent payment confirmed',
             "A {$payment->payment_type} payment of MVR ".number_format((float) $payment->amount, 2).' was confirmed.',
-            route('staff.payments.index'),
             'payment_confirmed'
         ));
 
