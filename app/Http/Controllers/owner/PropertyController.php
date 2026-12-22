@@ -12,10 +12,12 @@ use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
 use App\Models\Entity\Viewing;
 use App\Models\Entity\ViewingFeedback;
+use App\Notifications\DatabaseNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 class PropertyController extends Controller
@@ -177,8 +179,7 @@ class PropertyController extends Controller
         $completedViewings = Viewing::query()
             ->where('status', Viewing::STATUS_COMPLETED)
             ->whereNotNull('staff_id')
-            ->whereHas('application', fn ($query) =>
-                $query->where('property_id', $property->id)
+            ->whereHas('application', fn ($query) => $query->where('property_id', $property->id)
             );
 
         $totalViewings = (clone $completedViewings)->count();
@@ -190,8 +191,7 @@ class PropertyController extends Controller
             ->whereHas('viewing', function ($query) use ($property): void {
                 $query->where('status', Viewing::STATUS_COMPLETED)
                     ->whereNotNull('staff_id')
-                    ->whereHas('application', fn ($applicationQuery) =>
-                        $applicationQuery->where('property_id', $property->id)
+                    ->whereHas('application', fn ($applicationQuery) => $applicationQuery->where('property_id', $property->id)
                     );
             })
             ->selectRaw('reason_category, COUNT(*) as total')
@@ -257,7 +257,7 @@ class PropertyController extends Controller
 
         $data = $request->validate([
             'payment_due_date' => ['nullable', 'date'],
-            'payment_method'   => ['nullable', 'in:bank_transfer,cash,cheque,online'],
+            'payment_method' => ['nullable', 'in:bank_transfer,cash,cheque,online'],
         ]);
 
         try {
@@ -305,6 +305,18 @@ class PropertyController extends Controller
 
             DB::commit();
 
+            $lease->load(['client.user', 'staff.user']);
+            $recipients = collect([
+                $lease->client?->user,
+                $lease->staff?->user,
+            ])->filter()->unique('id');
+            Notification::send($recipients, new DatabaseNotification(
+                'Lease signed by owner',
+                "The owner signed lease {$lease->lease_number}.",
+                route('owner.leases.show', $lease),
+                'lease_owner_signed'
+            ));
+
             return back()->with(
                 'success',
                 'Lease agreement signed successfully! Staff will review the signed lease for final activation.'
@@ -315,7 +327,7 @@ class PropertyController extends Controller
 
             return back()->withInput()->with(
                 'error',
-                'Something went wrong: ' . $e->getMessage()
+                'Something went wrong: '.$e->getMessage()
             );
         }
     }
@@ -325,7 +337,7 @@ class PropertyController extends Controller
     {
         $start = Carbon::parse($lease->start_date);
 
-        $monthlyRent   = (float) $lease->monthly_rent;
+        $monthlyRent = (float) $lease->monthly_rent;
         $advanceAmount = (float) $lease->advance_payment;
 
         $advanceCoversMonths = $advanceAmount > 0

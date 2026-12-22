@@ -784,6 +784,12 @@
             @endphp
 
             <div class="topbar-actions">
+                <a class="icon-button" href="{{ route('notifications.index') }}" aria-label="Notifications">
+                    <span class="material-symbols-outlined">notifications</span>
+                    @if (auth()->user()->unreadNotifications()->exists())
+                        <span class="notification-dot"></span>
+                    @endif
+                </a>
                 @yield('header-actions')
 
                 <details class="profile-menu">

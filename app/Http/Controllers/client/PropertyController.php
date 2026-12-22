@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Application;
 use App\Models\Entity\AuditLog;
-use App\Models\Entity\Property;
 use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
+use App\Models\Entity\Property;
+use App\Notifications\DatabaseNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 class PropertyController extends Controller
 {
@@ -62,7 +64,7 @@ class PropertyController extends Controller
     }
 
     // Show single property details
-    
+
     public function show(Property $property)
     {
         $client = auth()->check()
@@ -129,7 +131,6 @@ class PropertyController extends Controller
         ));
     }
 
-
     // Sign a pending lease agreement from the client side
     public function signLease(Request $request, Lease $lease)
     {
@@ -185,6 +186,18 @@ class PropertyController extends Controller
 
             DB::commit();
 
+            $lease->load(['owner.user', 'staff.user']);
+            $recipients = collect([
+                $lease->owner?->user,
+                $lease->staff?->user,
+            ])->filter()->unique('id');
+            Notification::send($recipients, new DatabaseNotification(
+                'Lease signed by client',
+                "The client signed lease {$lease->lease_number}.",
+                route('client.payments.show', $lease),
+                'lease_client_signed'
+            ));
+
             return back()->with(
                 'success',
                 'Lease signed successfully. Awaiting owner signature and staff final approval.'
@@ -195,7 +208,7 @@ class PropertyController extends Controller
 
             return back()->withInput()->with(
                 'error',
-                'Something went wrong: ' . $e->getMessage()
+                'Something went wrong: '.$e->getMessage()
             );
         }
     }
