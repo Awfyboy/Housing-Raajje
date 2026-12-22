@@ -715,7 +715,7 @@
             <div class="nav-group">
                 <span class="nav-heading">Rental Operations</span>
 
-                <a href="{{ url('/staff/viewings') }}"
+                <a href="{{ route('staff.viewings.index') }}"
                    class="nav-link @if(request()->is('staff/viewings*')) active @endif">
                     <span class="material-symbols-outlined">calendar_today</span>
                     Viewings
@@ -737,6 +737,16 @@
                    class="nav-link @if(request()->is('staff/maintenance*')) active @endif">
                     <span class="material-symbols-outlined">handyman</span>
                     Maintenance
+                </a>
+            </div>
+
+            <div class="nav-group">
+                <span class="nav-heading">Communication</span>
+
+                <a href="{{ route('staff.messages.index') }}"
+                   class="nav-link @if(request()->is('staff/messages*')) active @endif">
+                    <span class="material-symbols-outlined">forum</span>
+                    Messages
                 </a>
             </div>
 
@@ -784,6 +794,7 @@
             @endphp
 
             <div class="topbar-actions">
+                <x-internal-notification-dropdown />
                 @yield('header-actions')
 
                 <details class="profile-menu">

@@ -677,7 +677,7 @@
             <div class="nav-group">
                 <span class="nav-heading">Front Desk</span>
 
-                <a href="{{ url('/receptionist/inquiries') }}"
+                <a href="{{ route('receptionist.inquiries.index') }}"
                    class="nav-link @if(request()->is('receptionist/inquiries*')) active @endif">
                     <span class="material-symbols-outlined">contact_support</span>
                     Inquiries
@@ -689,11 +689,6 @@
                     Appointments
                 </a>
 
-                <a href="{{ url('/receptionist/viewings') }}"
-                   class="nav-link @if(request()->is('receptionist/viewings*')) active @endif">
-                    <span class="material-symbols-outlined">visibility</span>
-                    Viewings
-                </a>
             </div>
 
             <div class="nav-group">
@@ -718,15 +713,6 @@
                 </a>
             </div>
 
-            <div class="nav-group">
-                <span class="nav-heading">Support</span>
-
-                <a href="{{ url('/receptionist/support-requests') }}"
-                   class="nav-link @if(request()->is('receptionist/support-requests*')) active @endif">
-                    <span class="material-symbols-outlined">support</span>
-                    Support Requests
-                </a>
-            </div>
         </nav>
     </aside>
 
@@ -764,6 +750,7 @@
             @endphp
 
             <div class="topbar-actions">
+                <x-internal-notification-dropdown />
                 @yield('header-actions')
 
                 <details class="profile-menu">

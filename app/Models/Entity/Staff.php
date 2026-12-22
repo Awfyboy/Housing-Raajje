@@ -5,6 +5,7 @@ namespace App\Models\Entity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Staff extends Model
 {
@@ -31,5 +32,10 @@ class Staff extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function viewings(): HasMany
+    {
+        return $this->hasMany(Viewing::class);
     }
 }

@@ -95,26 +95,6 @@
         font-weight: 800;
     }
 
-    .save-button {
-        position: absolute;
-        top: .75rem;
-        right: .75rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        border: 0;
-        border-radius: 50%;
-        background: rgba(255, 253, 248, .96);
-        color: var(--hr-muted);
-    }
-
-    .save-button.is-saved,
-    .save-button:hover {
-        color: var(--hr-primary);
-    }
-
     .property-label {
         color: var(--hr-primary);
         font-size: .75rem;
@@ -175,20 +155,6 @@
         color: var(--hr-success);
     }
 
-    .lease-progress {
-        height: 6px;
-        overflow: hidden;
-        border-radius: 50rem;
-        background: rgba(67, 45, 36, .15);
-    }
-
-    .lease-progress-bar {
-        width: 83%;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--hr-primary);
-    }
-
     @media (max-width: 991.98px) {
         .hero-image {
             display: none;
@@ -201,7 +167,7 @@
     <!-- Hero -->
     <section class="hero">
         <div class="hero-image" aria-hidden="true">
-            <img src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="">
+            <img src="{{ asset(\App\Models\Entity\Property::DEFAULT_IMAGES[0]) }}" alt="">
         </div>
 
         <div class="container-xxl position-relative px-3 px-lg-4 py-5">
@@ -234,7 +200,7 @@
                     <div class="col-md-6 col-xl-4">
                         <article class="card property-card">
                             <div class="property-image-wrap">
-                                <img class="property-image" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg" alt="{{ $property->title }} interior">
+                                <img class="property-image" src="{{ $property->image_url }}" alt="{{ $property->title }} interior">
                                 
                                 <span class="availability-badge">Available now</span>
                                 
@@ -261,10 +227,6 @@
                     </div>
                 @endforelse
             </div>
-
-            <a class="text-link d-inline-flex d-sm-none mt-3" href="{{ url('/client/properties') }}">
-                View all homes <span aria-hidden="true">→</span>
-            </a>
         </section>
 
         {{-- AUTHENTICATED CLIENT ACTIVITY ONLY --}}
@@ -329,6 +291,9 @@
 
                     <!-- Current lease -->
                     <div class="col-lg-5">
+                        @php
+                            $leaseCount = isset($activeLeases) ? $activeLeases->count() : ($currentLease ? 1 : 0);
+                        @endphp
                         <article class="card activity-card lease-card">
                             <div class="card-body">
                                 <div class="d-flex align-items-start justify-content-between">
@@ -337,12 +302,42 @@
                                             <path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path>
                                         </svg>
                                     </span>
-                                    <span class="status-pill">No Active Lease</span>
+                                    @if ($leaseCount === 1)
+                                        <span class="status-pill success">Active Lease</span>
+                                    @elseif ($leaseCount > 1)
+                                        <span class="status-pill success">{{ $leaseCount }} Active Leases</span>
+                                    @else
+                                        <span class="status-pill">No Active Lease</span>
+                                    @endif
                                 </div>
-                                <p class="small fw-bold mb-1 mt-3" style="color: #6d5548;">Current lease</p>
-                                <h3 class="h5 fw-bold mb-2">None</h3>
-                                <p class="small mb-0" style="color: #6d5548;">You do not have an active lease yet.</p>
-                                <span class="text-muted small mt-4 d-block">Coming soon</span>
+
+                                @if ($leaseCount === 1 && $currentLease)
+                                    <p class="small fw-bold mb-1 mt-3" style="color: #6d5548;">Current lease</p>
+                                    <h3 class="h5 fw-bold mb-1">{{ $currentLease->property->title ?? 'Leased Property' }}</h3>
+                                    <p class="small mb-0" style="color: #6d5548;">
+                                        MVR {{ number_format((float) $currentLease->monthly_rent, 0) }}/mo
+                                        · Until {{ optional($currentLease->end_date)->format('d M Y') }}
+                                    </p>
+                                    <a class="text-link mt-4" href="{{ route('client.payments.show', $currentLease) }}">
+                                        View leased property &amp; payments <span aria-hidden="true">→</span>
+                                    </a>
+                                @elseif ($leaseCount > 1)
+                                    <p class="small fw-bold mb-1 mt-3" style="color: #6d5548;">Current leases</p>
+                                    <h3 class="h5 fw-bold mb-1">{{ $leaseCount }} Leased Properties</h3>
+                                    <p class="small mb-0" style="color: #6d5548;">
+                                        You currently have {{ $leaseCount }} active leases.
+                                    </p>
+                                    <a class="text-link mt-4" href="{{ route('client.payments.index') }}">
+                                        View leased properties <span aria-hidden="true">→</span>
+                                    </a>
+                                @else
+                                    <p class="small fw-bold mb-1 mt-3" style="color: #6d5548;">Current lease</p>
+                                    <h3 class="h5 fw-bold mb-2">None</h3>
+                                    <p class="small mb-0" style="color: #6d5548;">You do not have an active lease yet.</p>
+                                    <a class="text-link mt-4" href="{{ route('client.properties.index') }}">
+                                        Browse properties <span aria-hidden="true">→</span>
+                                    </a>
+                                @endif
                             </div>
                         </article>
                     </div>
@@ -351,20 +346,3 @@
         @endauth
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    document.querySelectorAll('[data-save-button]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const isSaved = button.getAttribute('aria-pressed') === 'true';
-
-            button.setAttribute('aria-pressed', String(!isSaved));
-            button.classList.toggle('is-saved', !isSaved);
-            button.setAttribute(
-                'aria-label',
-                !isSaved ? 'Remove from saved properties' : 'Save property'
-            );
-        });
-    });
-</script>
-@endpush

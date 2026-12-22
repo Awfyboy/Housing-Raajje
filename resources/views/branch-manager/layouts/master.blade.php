@@ -745,7 +745,7 @@
             <div class="nav-group">
                 <span class="nav-heading">Support</span>
 
-                <a href="{{ route('branch-manager.support') }}"
+                <a href="{{ route('branch-manager.support.index') }}"
                    class="nav-link @if(request()->routeIs('branch-manager.support*')) active @endif">
                     <span class="material-symbols-outlined">support</span>
                     Support & Escalations
@@ -789,6 +789,7 @@
             @endphp
 
             <div class="topbar-actions">
+                <x-internal-notification-dropdown />
                 @yield('header-actions')
 
                 <details class="profile-menu">

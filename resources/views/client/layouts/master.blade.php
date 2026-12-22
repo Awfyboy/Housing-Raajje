@@ -12,6 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700&display=swap" rel="stylesheet">
 
     <style>
         :root {
@@ -105,7 +106,8 @@
             color: var(--hr-accent);
         }
 
-        .icon-button:hover {
+        .icon-button:hover,
+        .icon-button:active {
             border-color: var(--hr-background);
             color: var(--hr-background);
         }
@@ -119,30 +121,6 @@
             border: 2px solid var(--hr-ink);
             border-radius: 50%;
             background: var(--hr-accent);
-        }
-
-        .profile-button {
-            display: flex;
-            align-items: center;
-            gap: .65rem;
-            padding: .35rem .8rem .35rem .35rem;
-            border: 1px solid #6d5548;
-            border-radius: 50rem;
-            background: transparent;
-            color: var(--hr-background);
-        }
-
-        .profile-avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: var(--hr-accent);
-            color: var(--hr-ink);
-            font-size: .75rem;
-            font-weight: 800;
         }
 
         .eyebrow {
@@ -244,37 +222,16 @@
                 @auth
                     {{-- LOGGED IN ACTIONS --}}
                     <div class="d-flex align-items-center gap-2 order-lg-3">
-                        <div class="dropdown">
-                            <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="View notifications">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
-                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                                </svg>
-                                <span class="notification-dot"></span>
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 280px;">
-                                <h6 class="mb-2">Notifications</h6>
-                                <a class="dropdown-item rounded py-2" href="{{ url('/client/schedule') }}">Your viewing has been confirmed</a>
-                                <a class="dropdown-item rounded py-2" href="{{ url('/client/applications') }}">An application status was updated</a>
-                                <a class="dropdown-item rounded py-2" href="{{ url('/client/notifications') }}">View all notifications</a>
-                            </div>
-                        </div>
+                        <x-internal-notification-dropdown />
 
-                        <div class="dropdown d-none d-sm-block">
-                            <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span class="profile-avatar">{{ strtoupper(substr(Auth::user()->name ?? 'Aishath', 0, 1)) }}{{ strtoupper(substr(strstr(Auth::user()->name ?? 'Aishath', ' ') ?: 'M', 1, 1)) }}</span>
-                                <span class="small fw-bold">{{ Auth::user()->name ?? 'Aishath' }}</span>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow">
-                                <li><a class="dropdown-item" href="{{ route('profile.edit') }}">My profile</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <form method="POST" action="{{ route('logout') }}">
-                                        @csrf
-                                        <button class="dropdown-item" type="submit">Log out</button>
-                                    </form>
-                                </li>
-                            </ul>
+                        <a class="icon-button @if(View::yieldContent('activeNav') === 'messages') active @endif" href="{{ route('client.messages.index') }}" aria-label="Messages">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                        </a>
+
+                        <div class="d-none d-sm-block">
+                            <x-profile-flyout />
                         </div>
 
                         <button class="navbar-toggler ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#clientNavbar" aria-controls="clientNavbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -297,14 +254,26 @@
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ url('/client/schedule') }}">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'applications') active @endif" href="{{ route('client.applications.index') }}">
+                                    Applications
+                                </a>
+                                
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'payments') active @endif" href="{{ route('client.payments.index') }}">
+                                    Payments
+                                </a>
+                                
+                            </li>                            
+                            <li class="nav-item">
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'schedule') active @endif" href="{{ route('client.schedule.index') }}">
                                     Schedule
                                 </a>
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link @if(View::yieldContent('activeNav') === 'messages') active @endif" href="{{ url('/client/messages') }}">
-                                    Messages
+                                <a class="nav-link @if(View::yieldContent('activeNav') === 'inquiries') active @endif" href="{{ route('client.inquiries.index') }}">
+                                    Inquiries
                                 </a>
                             </li>
 

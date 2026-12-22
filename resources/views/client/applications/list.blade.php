@@ -1,7 +1,7 @@
 @extends('client.layouts.master')
 
 @section('title', 'My Applications')
-@section('activeNav', 'home')
+@section('activeNav', 'applications')
 
 @push('styles')
 <style>
@@ -74,7 +74,6 @@
 
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 pt-3 border-top">
                         <div class="small text-muted-custom">
-                            <span class="material-symbols-outlined align-middle" style="font-size: 16px;">schedule</span>
                             Applied {{ $application->submitted_at->diffForHumans() }}
                         </div>
                         
@@ -100,7 +99,6 @@
             </div>
         @empty
             <div class="col-12 text-center py-5">
-                <span class="material-symbols-outlined fs-1 text-muted-custom mb-3" style="display: block; opacity: 0.5;">assignment</span>
                 <h3 class="h5 fw-bold">No applications yet</h3>
                 <p class="text-muted-custom">Browse available properties and submit your first application.</p>
                 <a href="{{ route('client.properties.index') }}" class="btn btn-hr mt-3">Browse Properties</a>

@@ -35,8 +35,15 @@
                 @forelse ($registrations as $registration)
                     <tr style="border-bottom: 1px solid #f1f4f8;">
                         <td style="padding: 0.6rem 0.75rem;">
-                            <div style="font-weight: 600; color: #151e32;">{{ $registration->property->title }}</div>
-                            <div style="font-size: 11px; color: #71829e;">{{ $registration->property->address }}</div>
+                            <div style="display:flex; gap:12px; align-items:center;">
+                                <img src="{{ $registration->property->image_url }}"
+                                     alt="{{ $registration->property->title }}"
+                                     style="width:64px; height:48px; object-fit:cover; border-radius:6px; flex-shrink:0; background:#e3cdb8;">
+                                <div>
+                                    <div style="font-weight: 600; color: #151e32;">{{ $registration->property->title }}</div>
+                                    <div style="font-size: 11px; color: #71829e;">{{ $registration->property->address }}</div>
+                                </div>
+                            </div>
                         </td>
                         <td style="padding: 0.6rem 0.75rem; color: #4a5568;">
                             {{ $registration->property->owner->user->name ?? 'Unknown' }}
@@ -46,7 +53,7 @@
                         </td>
                         <td style="padding: 0.6rem 0.75rem;">
                             <div style="display: flex; gap: 0.4rem;">
-                                <a href="{{ route('staff.properties.show', $registration->property) }}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 10px;">
+                                <a href="{{ route('staff.properties.show', ['property' => $registration->property, 'from' => 'registrations']) }}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 10px;">
                                     Review
                                 </a>
                             </div>

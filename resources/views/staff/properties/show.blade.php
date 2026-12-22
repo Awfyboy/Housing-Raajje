@@ -5,8 +5,11 @@
 @section('content')
 <div class="page-heading">
     <div class="mb-3">
-        <a href="{{ route('staff.properties.index') }}" class="btn btn-secondary px-3 py-2 rounded-pill fw-bold" style="font-size: 0.875rem;">
-            ← Back to Properties
+        @php
+            $backToRegistrations = request()->query('from') === 'registrations';
+        @endphp
+        <a href="{{ $backToRegistrations ? route('staff.properties.registrations') : route('staff.properties.index') }}" class="btn btn-secondary px-3 py-2 rounded-pill fw-bold" style="font-size: 0.875rem;">
+            ← Back to {{ $backToRegistrations ? 'Registrations' : 'Properties' }}
         </a>
     </div>
     <div class="d-flex justify-content-between align-items-end mt-2">
@@ -16,6 +19,13 @@
             <p class="text-muted-custom mt-2 mb-0">{{ $property->address }}</p>
         </div>
     </div>
+</div>
+
+{{-- Property image --}}
+<div class="card mb-4" style="overflow:hidden; padding:0;">
+    <img src="{{ $property->image_url }}"
+         alt="{{ $property->title }}"
+         style="width:100%; max-height:420px; object-fit:cover; display:block;">
 </div>
 
 @if (session('status'))
@@ -131,7 +141,7 @@
             Submitted {{ optional($pending->submitted_at)->diffForHumans() }} by {{ $pending->submitter?->name ?? '—' }}.
         </p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            
+
             {{-- Approve Form --}}
             <form method="POST" action="{{ route('staff.properties.approve', $property) }}">
                 @csrf
@@ -149,7 +159,7 @@
                     Reject
                 </button>
             </form>
-            
+
         </div>
     </div>
 @endif

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\BranchManager;
 
-use App\Http\Controllers\Controller;
 use App\Enums\UserRoles;
+use App\Http\Controllers\Controller;
 use App\Models\Entity\AuditLog;
 use App\Models\Entity\Receptionist;
 use App\Models\Entity\Staff;
@@ -18,7 +18,7 @@ class StaffController extends Controller
     {
         $branchId = Auth::user()->branch_id;
 
-        if (!$branchId) {
+        if (! $branchId) {
             abort(403, 'You are not assigned to a branch.');
         }
 
@@ -32,7 +32,7 @@ class StaffController extends Controller
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%");
                 });
             })
             ->when($roleFilter, function ($query, $roleFilter) {
@@ -51,7 +51,7 @@ class StaffController extends Controller
             abort(403, 'Unauthorized action. This staff member is not in your branch.');
         }
 
-        if (!in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
+        if (! in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
             abort(403, 'This user is not a staff member.');
         }
 
@@ -75,7 +75,7 @@ class StaffController extends Controller
     {
         $branchId = Auth::user()->branch_id;
 
-        if (!$branchId) {
+        if (! $branchId) {
             abort(403, 'You are not assigned to a branch.');
         }
 
@@ -114,18 +114,25 @@ class StaffController extends Controller
         }
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'CREATE_STAFF',
+            'actor_id' => auth()->id(),
+            'action' => 'CREATE_STAFF',
             'entity_type' => 'User',
-            'entity_id'   => $user->id,
+            'entity_id' => $user->id,
             'description' => "Created new {$user->role->label()}: {$user->name}.",
-            'details'     => [
-                'role'      => $user->role->value,
+            'details' => [
+                'role' => $user->role->value,
                 'branch_id' => $user->branch_id,
             ],
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$user],
+            'Branch account created',
+            "Your {$user->role->label()} account for this branch is ready to use.",
+            'staff_account_created'
+        );
 
         return redirect()->route('branch-manager.staff.index')
             ->with('status', "{$user->name} has been added to your branch.");
@@ -133,7 +140,7 @@ class StaffController extends Controller
 
     public function edit(User $staff)
     {
-        if ($staff->branch_id !== Auth::user()->branch_id || !in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
+        if ($staff->branch_id !== Auth::user()->branch_id || ! in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -142,13 +149,13 @@ class StaffController extends Controller
 
     public function update(Request $request, User $staff)
     {
-        if ($staff->branch_id !== Auth::user()->branch_id || !in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
+        if ($staff->branch_id !== Auth::user()->branch_id || ! in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
             abort(403, 'Unauthorized action.');
         }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email,' . $staff->id],
+            'email' => ['required', 'email', 'unique:users,email,'.$staff->id],
             'role' => ['required', 'in:staff,receptionist'],
         ]);
 
@@ -171,7 +178,7 @@ class StaffController extends Controller
             }
 
             if ($newRole === UserRoles::STAFF) {
-                if (!Staff::where('user_id', $staff->id)->exists()) {
+                if (! Staff::where('user_id', $staff->id)->exists()) {
                     Staff::create([
                         'user_id' => $staff->id,
                         'employee_number' => $this->generateEmployeeId(Staff::class, 'STF'),
@@ -180,7 +187,7 @@ class StaffController extends Controller
                     ]);
                 }
             } elseif ($newRole === UserRoles::RECEPTIONIST) {
-                if (!Receptionist::where('user_id', $staff->id)->exists()) {
+                if (! Receptionist::where('user_id', $staff->id)->exists()) {
                     Receptionist::create([
                         'user_id' => $staff->id,
                         'employee_number' => $this->generateEmployeeId(Receptionist::class, 'REC'),
@@ -192,12 +199,12 @@ class StaffController extends Controller
 
             // Audit Log: Role Change (special action)
             AuditLog::create([
-                'actor_id'    => auth()->id(),
-                'action'      => 'CHANGE_STAFF_ROLE',
+                'actor_id' => auth()->id(),
+                'action' => 'CHANGE_STAFF_ROLE',
                 'entity_type' => 'User',
-                'entity_id'   => $staff->id,
+                'entity_id' => $staff->id,
                 'description' => "Changed role of {$staff->name} from {$oldRole} to {$newRole->label()}.",
-                'details'     => [
+                'details' => [
                     'old_role' => $staff->getOriginal('role') instanceof UserRoles ? $staff->getOriginal('role')->value : $oldRole,
                     'new_role' => $newRole->value,
                 ],
@@ -207,18 +214,25 @@ class StaffController extends Controller
         }
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'UPDATE_STAFF',
+            'actor_id' => auth()->id(),
+            'action' => 'UPDATE_STAFF',
             'entity_type' => 'User',
-            'entity_id'   => $staff->id,
+            'entity_id' => $staff->id,
             'description' => "Updated details for {$staff->name}.",
-            'details'     => [
-                'name'  => $staff->name,
+            'details' => [
+                'name' => $staff->name,
                 'email' => $staff->email,
             ],
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$staff],
+            'Branch account updated',
+            'Your account details or role were updated by your branch manager.',
+            'staff_account_updated'
+        );
 
         return redirect()->route('branch-manager.staff.index')
             ->with('status', "{$staff->name}'s details have been updated.");
@@ -226,21 +240,21 @@ class StaffController extends Controller
 
     public function suspend(User $staff)
     {
-        if ($staff->branch_id !== Auth::user()->branch_id || !in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
+        if ($staff->branch_id !== Auth::user()->branch_id || ! in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
             abort(403, 'Unauthorized action.');
         }
 
         $staff->update(['status' => 'suspended']);
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'SUSPEND_STAFF',
+            'actor_id' => auth()->id(),
+            'action' => 'SUSPEND_STAFF',
             'entity_type' => 'User',
-            'entity_id'   => $staff->id,
+            'entity_id' => $staff->id,
             'description' => "Suspended staff member {$staff->name}.",
-            'details'     => [
-                'name'   => $staff->name,
-                'role'   => $staff->role->value,
+            'details' => [
+                'name' => $staff->name,
+                'role' => $staff->role->value,
                 'status' => 'suspended',
             ],
             'ip_address' => request()->ip(),
@@ -252,26 +266,33 @@ class StaffController extends Controller
 
     public function reactivate(User $staff)
     {
-        if ($staff->branch_id !== Auth::user()->branch_id || !in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
+        if ($staff->branch_id !== Auth::user()->branch_id || ! in_array($staff->role, [UserRoles::STAFF, UserRoles::RECEPTIONIST])) {
             abort(403, 'Unauthorized action.');
         }
 
         $staff->update(['status' => 'active']);
 
         AuditLog::create([
-            'actor_id'    => auth()->id(),
-            'action'      => 'REACTIVATE_STAFF',
+            'actor_id' => auth()->id(),
+            'action' => 'REACTIVATE_STAFF',
             'entity_type' => 'User',
-            'entity_id'   => $staff->id,
+            'entity_id' => $staff->id,
             'description' => "Reactivated staff member {$staff->name}.",
-            'details'     => [
-                'name'   => $staff->name,
-                'role'   => $staff->role->value,
+            'details' => [
+                'name' => $staff->name,
+                'role' => $staff->role->value,
                 'status' => 'active',
             ],
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        $this->notifyUsers(
+            [$staff],
+            'Account reactivated',
+            'Your branch account has been reactivated.',
+            'staff_account_reactivated'
+        );
 
         return back()->with('status', "{$staff->name} has been reactivated.");
     }
@@ -281,10 +302,10 @@ class StaffController extends Controller
         $existingIds = $model::pluck('employee_number')->toArray();
         $counter = 1;
 
-        while (in_array($prefix . str_pad($counter, 3, '0', STR_PAD_LEFT), $existingIds)) {
+        while (in_array($prefix.str_pad($counter, 3, '0', STR_PAD_LEFT), $existingIds)) {
             $counter++;
         }
 
-        return $prefix . str_pad($counter, 3, '0', STR_PAD_LEFT);
+        return $prefix.str_pad($counter, 3, '0', STR_PAD_LEFT);
     }
 }

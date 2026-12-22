@@ -22,6 +22,7 @@ return new class extends Migration
 
             $table->string('title');
             $table->text('description')->nullable();
+            $table->string('image_path')->nullable();
             $table->string('address');
             $table->string('location')->index();
 

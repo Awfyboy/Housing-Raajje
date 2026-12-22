@@ -14,10 +14,10 @@
     </div>
 
     <div class="hr-card">
-        <form action="{{ route('owner.properties.update', $property) }}" method="POST">
+        <form action="{{ route('owner.properties.update', $property) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
-            
+
             <div class="row g-4">
                 <!-- Title & Type -->
                 <div class="col-12 col-md-8">
@@ -45,8 +45,18 @@
                 </div>
                 <div class="col-12 col-md-6">
                     <label class="form-label fw-bold small">Location / Island</label>
-                    <input type="text" name="location" class="form-control" value="{{ old('location', $property->location) }}" required>
-                    <div class="form-text small text-muted-custom mt-1">The system will automatically assign the nearest branch.</div>
+                    @php
+                        $selectedLocation = old('location', $property->branch?->location?->value ?? $property->location);
+                    @endphp
+                    <select name="location" class="form-select" required>
+                        <option value="">Select a location</option>
+                        @foreach ($locations as $location)
+                            <option value="{{ $location->value }}" @selected($selectedLocation === $location->value || $selectedLocation === $location->label())>
+                                {{ $location->label() }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <div class="form-text small text-muted-custom mt-1">The property will be assigned to its matching branch.</div>
                     @error('location') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
 
@@ -67,6 +77,18 @@
                     <label class="form-label fw-bold small">Target Monthly Rent (MVR)</label>
                     <input type="number" name="monthly_rent" class="form-control" value="{{ old('monthly_rent', $property->monthly_rent) }}" min="0" step="0.01" required>
                     @error('monthly_rent') <span class="text-danger small">{{ $message }}</span> @enderror
+                </div>
+
+                <!-- Property Image -->
+                <div class="col-12">
+                    <label class="form-label fw-bold small">Property Image</label>
+                    <div class="mb-2" style="max-width:320px; border-radius:8px; overflow:hidden; border:1px solid #eee;">
+                        <img src="{{ $property->image_url }}" alt="{{ $property->title }}"
+                             style="width:100%; height:160px; object-fit:cover; display:block;">
+                    </div>
+                    <input type="file" name="image" class="form-control" accept="image/*">
+                    <div class="form-text small text-muted-custom mt-1">Leave empty to keep the current image. Max 2MB.</div>
+                    @error('image') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
 
                 <!-- Description -->

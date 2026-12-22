@@ -7,7 +7,7 @@
         <div class="eyebrow">Administration / Overview</div>
         <h1 class="page-title">Dashboard</h1>
         <p class="page-description">
-            Monitor users, property activity, and system operations across all branches.
+            Monitor users, property activity, and operational work across all branches.
         </p>
     </div>
 
@@ -26,99 +26,285 @@
         </div>
     @endif
 
-    {{-- Primary statistics (Real Data) --}}
-    <section class="stats-grid" aria-label="System overview">
-        <article class="card metric-card">
-            <div class="metric-heading">
-                <span class="metric-label">Total Users</span>
-                <span class="metric-icon">
-                    <span class="material-symbols-outlined">group</span>
-                </span>
-            </div>
-            <div class="metric-value">{{ $totalUsers }}</div>
-            <div class="metric-trend">
-                <span class="status status-success">Registered accounts</span>
-            </div>
-            <div class="metric-footer">
-                <span>Includes all roles</span>
-                <strong>System wide</strong>
-            </div>
-        </article>
+    <section class="dashboard-section" aria-labelledby="admin-system-heading">
+        <div class="dashboard-section-heading">
+            <h2 class="dashboard-section-title" id="admin-system-heading">System overview</h2>
+            <p class="dashboard-section-description">Accounts, property inventory, and branch coverage.</p>
+        </div>
+        <div class="stats-grid" aria-label="System overview">
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Total Users</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">group</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $totalUsers }}</div>
+                <div class="metric-trend">
+                    <span class="status status-success">Registered accounts</span>
+                </div>
+                <div class="metric-footer">
+                    <span>Includes all roles</span>
+                    <strong>System wide</strong>
+                </div>
+            </article>
 
-        <article class="card metric-card">
-            <div class="metric-heading">
-                <span class="metric-label">Properties</span>
-                <span class="metric-icon">
-                    <span class="material-symbols-outlined">apartment</span>
-                </span>
-            </div>
-            <div class="metric-value">{{ $totalProperties }}</div>
-            <div class="metric-trend">
-                <span class="status status-neutral">
-                    <span class="status-dot"></span>
-                    Total registered
-                </span>
-            </div>
-            <div class="metric-footer">
-                <span>Across all branches</span>
-                <strong>{{ $totalBranches }} branches</strong>
-            </div>
-        </article>
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Properties</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">apartment</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $totalProperties }}</div>
+                <div class="metric-trend">
+                    <span class="status status-neutral">
+                        <span class="status-dot"></span>
+                        Total registered
+                    </span>
+                </div>
+                <div class="metric-footer">
+                    <span>Across all branches</span>
+                    <strong>{{ $totalBranches }} branches</strong>
+                </div>
+            </article>
 
-        <article class="card metric-card">
-            <div class="metric-heading">
-                <span class="metric-label">Staff</span>
-                <span class="metric-icon">
-                    <span class="material-symbols-outlined">badge</span>
-                </span>
-            </div>
-            <div class="metric-value">{{ $totalStaff }}</div>
-            <div class="metric-trend">
-                <span class="status status-neutral">{{ $totalBranches }} branches</span>
-            </div>
-            <div class="metric-footer">
-                <span>Property Specialists</span>
-                <strong>Active</strong>
-            </div>
-        </article>
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Internal Team</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">badge</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $totalStaff + $totalBranchManagers + $totalReceptionists }}</div>
+                <div class="metric-trend">
+                    <span class="status status-neutral">{{ $totalStaff }} staff · {{ $totalBranchManagers }} managers</span>
+                </div>
+                <div class="metric-footer">
+                    <span>Receptionists</span>
+                    <strong>{{ $totalReceptionists }}</strong>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="admin-application-heading">
+        <div class="dashboard-section-heading">
+            <h2 class="dashboard-section-title" id="admin-application-heading">Applications &amp; property pipeline</h2>
+            <p class="dashboard-section-description">Current application workload and property registrations awaiting review.</p>
+        </div>
+        <div class="stats-grid stats-grid-two" aria-label="Applications and property pipeline">
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Applications to Review</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">assignment</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $pendingApplications }}</div>
+                <div class="metric-trend">
+                    <span class="status status-neutral">{{ $totalApplications }} total applications</span>
+                </div>
+                <div class="metric-footer">
+                    <span>Pending or under review</span>
+                    <strong>{{ $pendingApplications }}</strong>
+                </div>
+            </article>
+
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Property Registrations</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">fact_check</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $pendingPropertyRegistrations }}</div>
+                <div class="metric-trend">
+                    <span class="status status-neutral">Pending review</span>
+                </div>
+                <div class="metric-footer">
+                    <span>Awaiting approval</span>
+                    <strong>{{ $pendingPropertyRegistrations }}</strong>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="admin-lease-heading">
+        <div class="dashboard-section-heading">
+            <h2 class="dashboard-section-title" id="admin-lease-heading">Leases &amp; finance</h2>
+            <p class="dashboard-section-description">Active tenancy, upcoming expirations, and payment verification.</p>
+        </div>
+        <div class="stats-grid stats-grid-two" aria-label="Leases and finance">
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Active Leases</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">history_edu</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $activeLeases }}</div>
+                <div class="metric-trend">
+                    <span class="status {{ $leasesExpiringSoon > 0 ? 'status-warning' : 'status-success' }}">
+                        {{ $leasesExpiringSoon }} expiring in 30 days
+                    </span>
+                </div>
+                <div class="metric-footer">
+                    <span>Currently in effect</span>
+                    <strong>{{ $activeLeases }}</strong>
+                </div>
+            </article>
+
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Payments to Verify</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">payments</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $paymentsAwaitingVerification }}</div>
+                <div class="metric-trend">
+                    <span class="status status-neutral">Submitted references</span>
+                </div>
+                <div class="metric-footer">
+                    <span>Outstanding balance</span>
+                    <strong>MVR {{ number_format($outstandingPayments, 0) }}</strong>
+                </div>
+            </article>
+
+        </div>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="admin-operations-heading">
+        <div class="dashboard-section-heading">
+            <h2 class="dashboard-section-title" id="admin-operations-heading">Branch operations</h2>
+            <p class="dashboard-section-description">Maintenance requests, support tickets, and scheduled viewings.</p>
+        </div>
+        <div class="stats-grid" aria-label="Branch operations">
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Open Maintenance</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">build</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $openMaintenance }}</div>
+                <div class="metric-trend">
+                    <span class="status {{ $urgentMaintenance > 0 ? 'status-warning' : 'status-success' }}">
+                        {{ $urgentMaintenance }} urgent
+                    </span>
+                </div>
+                <div class="metric-footer">
+                    <span>Open or in progress</span>
+                    <strong>{{ $openMaintenance }}</strong>
+                </div>
+            </article>
+
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Open Support Tickets</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">support_agent</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $openSupportTickets }}</div>
+                <div class="metric-trend">
+                    <span class="status status-neutral">Across all branches</span>
+                </div>
+                <div class="metric-footer">
+                    <span>Awaiting resolution</span>
+                    <strong>{{ $openSupportTickets }}</strong>
+                </div>
+            </article>
+
+            <article class="card metric-card">
+                <div class="metric-heading">
+                    <span class="metric-label">Upcoming Viewings</span>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">event</span>
+                    </span>
+                </div>
+                <div class="metric-value">{{ $upcomingViewings }}</div>
+                <div class="metric-trend">
+                    <span class="status status-success">{{ $viewingsToday }} today</span>
+                </div>
+                <div class="metric-footer">
+                    <span>Scheduled or confirmed</span>
+                    <strong>{{ $upcomingViewings }}</strong>
+                </div>
+            </article>
+
+        </div>
     </section>
 
     {{-- Client and owner summaries (Real Data) --}}
-    <section class="registry-grid" aria-label="Client and owner registry">
-        <article class="card registry-card">
-            <div class="registry-heading">
-                <div>
-                    <div class="metric-label">Clients</div>
-                    <div class="registry-description">Registered tenants</div>
+    <section class="dashboard-section" aria-labelledby="admin-directory-heading">
+        <div class="dashboard-section-heading">
+            <h2 class="dashboard-section-title" id="admin-directory-heading">People &amp; accounts</h2>
+            <p class="dashboard-section-description">Registered clients and property owners across the system.</p>
+        </div>
+        <div class="registry-grid" aria-label="Client and owner registry">
+            <article class="card registry-card">
+                <div class="registry-heading">
+                    <div>
+                        <div class="metric-label">Clients</div>
+                        <div class="registry-description">Registered tenants</div>
+                    </div>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">person</span>
+                    </span>
                 </div>
-                <span class="metric-icon">
-                    <span class="material-symbols-outlined">person</span>
-                </span>
-            </div>
-            <div class="registry-value">{{ $totalClients }}</div>
-            <div class="registry-footer">
-                <span>Client portal</span>
-                <strong>Active accounts</strong>
-            </div>
-        </article>
+                <div class="registry-value">{{ $totalClients }}</div>
+                <div class="registry-footer">
+                    <span>Client portal</span>
+                    <strong>Active accounts</strong>
+                </div>
+            </article>
 
-        <article class="card registry-card">
-            <div class="registry-heading">
-                <div>
-                    <div class="metric-label">Property Owners</div>
-                    <div class="registry-description">Registered landlords</div>
+            <article class="card registry-card">
+                <div class="registry-heading">
+                    <div>
+                        <div class="metric-label">Property Owners</div>
+                        <div class="registry-description">Registered landlords</div>
+                    </div>
+                    <span class="metric-icon">
+                        <span class="material-symbols-outlined">key</span>
+                    </span>
                 </div>
-                <span class="metric-icon">
-                    <span class="material-symbols-outlined">key</span>
-                </span>
-            </div>
-            <div class="registry-value">{{ $totalOwners }}</div>
-            <div class="registry-footer">
-                <span>Branch coverage</span>
-                <strong>All branches</strong>
-            </div>
-        </article>
+                <div class="registry-value">{{ $totalOwners }}</div>
+                <div class="registry-footer">
+                    <span>Branch coverage</span>
+                    <strong>All branches</strong>
+                </div>
+            </article>
+        </div>
     </section>
+
+    @if (auth()->user()?->role === \App\Enums\UserRoles::ADMIN)
+        <section class="card mb-4">
+            <div class="card-heading d-flex justify-content-between align-items-center gap-3">
+                <div>
+                    <h2 class="card-title">Database Backup</h2>
+                    <p class="card-subtitle">Download a backup of the Housing 4 Raajje database.</p>
+                </div>
+                <span class="material-symbols-outlined" aria-hidden="true">database</span>
+            </div>
+
+            @if (session('error'))
+                <div class="alert alert-danger mt-3" role="alert">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            <form action="{{ route('admin.database-backup.download') }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-primary mt-3">
+                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                    Download Database Backup
+                </button>
+            </form>
+        </section>
+    @endif
 
     {{-- Recent activity (Real Data) --}}
     <section class="card activity-card">
@@ -178,6 +364,36 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 18px;
             margin-bottom: 20px;
+        }
+
+        .dashboard-section {
+            margin-bottom: 26px;
+        }
+
+        .dashboard-section-heading {
+            margin-bottom: 14px;
+        }
+
+        .dashboard-section-title {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .dashboard-section-description {
+            margin: 4px 0 0;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .dashboard-section .stats-grid,
+        .dashboard-section .registry-grid {
+            margin-bottom: 0;
+        }
+
+        .stats-grid-two {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .metric-card {
@@ -413,10 +629,6 @@
             .stats-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
-
-            .metric-card:last-child {
-                grid-column: 1 / -1;
-            }
         }
 
         @media (max-width: 600px) {
@@ -424,10 +636,6 @@
             .registry-grid {
                 grid-template-columns: 1fr;
                 gap: 14px;
-            }
-
-            .metric-card:last-child {
-                grid-column: auto;
             }
 
             .metric-card {

@@ -267,31 +267,6 @@
             background: var(--hr-accent);
         }
 
-        .profile-button {
-            display: flex;
-            align-items: center;
-            gap: .5rem;
-            padding: .25rem .75rem .25rem .25rem;
-            border: 1px solid var(--hr-border-dark);
-            border-radius: 50rem;
-            background: transparent;
-            color: var(--hr-background);
-        }
-
-        .profile-avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 30px;
-            height: 30px;
-            flex-shrink: 0;
-            border-radius: 50%;
-            background: var(--hr-accent);
-            color: var(--hr-ink);
-            font-size: .75rem;
-            font-weight: 800;
-        }
-
         .owner-navbar .navbar-toggler {
             border-color: var(--hr-border-dark);
         }
@@ -624,39 +599,7 @@
 
                 <!-- Header actions -->
                 <div class="header-actions order-lg-3">
-                    <div class="dropdown">
-                        <button
-                            class="icon-button"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                            aria-label="Notifications"
-                        >
-                            <span class="material-symbols-outlined">notifications</span>
-                            <span class="notification-dot"></span>
-                        </button>
-
-                        <ul class="dropdown-menu dropdown-menu-end shadow mt-2">
-                            <li>
-                                <h6 class="dropdown-header">Notifications</h6>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url('/owner/viewings') }}">
-                                    Upcoming property viewing
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url('/owner/leases') }}">
-                                    Lease renewal reminder
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url('/owner/notifications') }}">
-                                    View all notifications
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
+                    <x-internal-notification-dropdown />
 
                     <a
                         class="icon-button d-none d-sm-inline-flex"
@@ -666,47 +609,8 @@
                         <span class="material-symbols-outlined">chat_bubble</span>
                     </a>
 
-                    <div class="dropdown d-none d-sm-block">
-                        <button
-                            class="profile-button dropdown-toggle"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
-                            @php
-                                $ownerName = Auth::user()->name ?? 'Ahmed';
-                                $ownerInitials = collect(
-                                    preg_split('/\s+/', trim($ownerName))
-                                )->filter()->take(2)->map(
-                                    fn ($part) => strtoupper(substr($part, 0, 1))
-                                )->implode('');
-                            @endphp
-
-                            <span class="profile-avatar">
-                                {{ $ownerInitials ?: 'O' }}
-                            </span>
-
-                            <span class="profile-name small fw-bold">
-                                {{ $ownerName }}
-                            </span>
-                        </button>
-
-                        <ul class="dropdown-menu dropdown-menu-end shadow mt-2">
-                            <li>
-                                <a class="dropdown-item" href="{{ route('profile.edit') }}">
-                                    My profile
-                                </a>
-                            </li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <form method="POST" action="{{ url('/logout') }}">
-                                    @csrf
-                                    <button class="dropdown-item" type="submit">
-                                        Log out
-                                    </button>
-                                </form>
-                            </li>
-                        </ul>
+                    <div class="d-none d-sm-block">
+                        <x-profile-flyout />
                     </div>
 
                     <!-- Mobile navigation toggle -->
@@ -750,7 +654,7 @@
                             <a
                                 class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'viewings' ? 'active' : '' }}"
                                 @if (trim($__env->yieldContent('activeNav')) === 'viewings') aria-current="page" @endif
-                                href="{{ url('/owner/viewings') }}"
+                                href="{{ route('owner.viewings.index') }}"
                             >
                                 Viewings
                             </a>
@@ -760,7 +664,7 @@
                             <a
                                 class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'leases' ? 'active' : '' }}"
                                 @if (trim($__env->yieldContent('activeNav')) === 'leases') aria-current="page" @endif
-                                href="{{ url('/owner/leases') }}"
+                                href="{{ route('owner.leases.index') }}"
                             >
                                 Leases
                             </a>
@@ -768,21 +672,21 @@
 
                         <li class="nav-item">
                             <a
-                                class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'finances' ? 'active' : '' }}"
-                                @if (trim($__env->yieldContent('activeNav')) === 'finances') aria-current="page" @endif
-                                href="{{ url('/owner/finances') }}"
+                                class="nav-link {{ in_array(trim($__env->yieldContent('activeNav')), ['finance', 'finances']) ? 'active' : '' }}"
+                                @if (in_array(trim($__env->yieldContent('activeNav')), ['finance', 'finances'])) aria-current="page" @endif
+                                href="{{ route('owner.finance.index') }}"
                             >
-                                Finances
+                                Finance
                             </a>
                         </li>
 
                         <li class="nav-item">
                             <a
-                                class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'maintenance' ? 'active' : '' }}"
-                                @if (trim($__env->yieldContent('activeNav')) === 'maintenance') aria-current="page" @endif
-                                href="{{ url('/owner/maintenance') }}"
+                                class="nav-link {{ trim($__env->yieldContent('activeNav')) === 'inquiries' ? 'active' : '' }}"
+                                @if (trim($__env->yieldContent('activeNav')) === 'inquiries') aria-current="page" @endif
+                                href="{{ route('owner.inquiries.index') }}"
                             >
-                                Maintenance
+                                Inquiry
                             </a>
                         </li>
 
@@ -818,7 +722,6 @@
             <p class="mb-0">
                 &copy; {{ date('Y') }} Housing 4 Raajje
             </p>
-
         </div>
     </footer>
 

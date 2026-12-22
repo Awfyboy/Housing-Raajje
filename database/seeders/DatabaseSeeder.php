@@ -61,15 +61,93 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Receptionist Two', 'email' => 'receptionist2@housing4raajje.mv', 'phone' => '7000011', 'role' => UserRoles::RECEPTIONIST, 'branch_name' => 'Villingili Branch', 'mfa_enabled' => 1, 'email_verified_at' => now()],
             ['name' => 'Receptionist Three', 'email' => 'receptionist3@housing4raajje.mv', 'phone' => '7000012', 'role' => UserRoles::RECEPTIONIST, 'branch_name' => 'Hulhumalé Branch', 'mfa_enabled' => 1, 'email_verified_at' => now()],
 
-            // Property Owners (Test)
-            ['name' => 'Property Owner One', 'email' => 'owner1@housing4raajje.mv', 'phone' => '7000013', 'role' => UserRoles::PROPERTY_OWNER, 'mfa_enabled' => 0, 'email_verified_at' => now()],
-            ['name' => 'Property Owner Two', 'email' => 'owner2@housing4raajje.mv', 'phone' => '7000014', 'role' => UserRoles::PROPERTY_OWNER, 'mfa_enabled' => 0, 'email_verified_at' => now()],
-            ['name' => 'Property Owner Three', 'email' => 'owner3@housing4raajje.mv', 'phone' => '7000015', 'role' => UserRoles::PROPERTY_OWNER, 'mfa_enabled' => 0, 'email_verified_at' => now()],
+            // Property Owners 
+            [
+                'name' => 'Property Owner One',
+                'email' => 'owner1@housing4raajje.mv',
+                'phone' => '7000013',
+                'role' => UserRoles::PROPERTY_OWNER,
+                'mfa_enabled' => 0,
+                'email_verified_at' => now(),
+                'national_id' => 'A100001',
+                'bank_account' => 'BML-100000001',
+                'address' => 'M. Raajje Villa, Sosun Magu, Henveiru, Malé',
+                'verified_phone' => true,
+            ],
+            [
+                'name' => 'Property Owner Two',
+                'email' => 'owner2@housing4raajje.mv',
+                'phone' => '7000014',
+                'role' => UserRoles::PROPERTY_OWNER,
+                'mfa_enabled' => 0,
+                'email_verified_at' => now(),
+                'national_id' => 'A100002',
+                'bank_account' => 'BML-100000002',
+                'address' => 'H. Vaadhoo, Medhu Goalhi, Phase 1, Hulhumalé',
+                'verified_phone' => true,
+            ],
+            [
+                'name' => 'Property Owner Three',
+                'email' => 'owner3@housing4raajje.mv',
+                'phone' => '7000015',
+                'role' => UserRoles::PROPERTY_OWNER,
+                'mfa_enabled' => 0,
+                'email_verified_at' => now(),
+                'national_id' => 'A100003',
+                'bank_account' => 'BML-100000003',
+                'address' => 'V. Finifen, Ameer Ahmed Magu, Villingili',
+                'verified_phone' => true,
+            ],
 
-            // Clients (Test)
-            ['name' => 'Client One', 'email' => 'client1@housing4raajje.mv', 'phone' => '7000016', 'role' => UserRoles::CLIENT, 'mfa_enabled' => 0, 'email_verified_at' => now()],
-            ['name' => 'Client Two', 'email' => 'client2@housing4raajje.mv', 'phone' => '7000017', 'role' => UserRoles::CLIENT, 'mfa_enabled' => 0, 'email_verified_at' => now()],
-            ['name' => 'Client Three', 'email' => 'client3@housing4raajje.mv', 'phone' => '7000018', 'role' => UserRoles::CLIENT, 'mfa_enabled' => 0, 'email_verified_at' => now()],
+            // Clients
+            [
+                'name' => 'Client One',
+                'email' => 'client1@housing4raajje.mv',
+                'phone' => '7000016',
+                'role' => UserRoles::CLIENT,
+                'mfa_enabled' => 0,
+                'email_verified_at' => now(),
+                'full_name' => 'Client One',
+                'gender' => 'male',
+                'date_of_birth' => '1991-02-05',
+                'client_phone' => '7000016',
+                'maximum_rent' => 20000,
+                'preferred_location' => 'Malé',
+                'preferred_rooms' => 2,
+                'preferred_lease' => 12,
+            ],
+            [
+                'name' => 'Client Two',
+                'email' => 'client2@housing4raajje.mv',
+                'phone' => '7000017',
+                'role' => UserRoles::CLIENT,
+                'mfa_enabled' => 0,
+                'email_verified_at' => now(),
+                'full_name' => 'Client Two',
+                'gender' => 'female',
+                'date_of_birth' => '2002-05-15',
+                'client_phone' => '7000017',
+                'maximum_rent' => 18000,
+                'preferred_location' => 'Hulhumalé',
+                'preferred_rooms' => 3,
+                'preferred_lease' => 24,
+            ],
+            [
+                'name' => 'Client Three',
+                'email' => 'client3@housing4raajje.mv',
+                'phone' => '7000018',
+                'role' => UserRoles::CLIENT,
+                'mfa_enabled' => 0,
+                'email_verified_at' => now(),
+                'full_name' => 'Client Three',
+                'gender' => 'male',
+                'date_of_birth' => '2000-11-20',
+                'client_phone' => '7000018',
+                'maximum_rent' => 15000,
+                'preferred_location' => 'Villingili',
+                'preferred_rooms' => 1,
+                'preferred_lease' => 6,
+            ],
         ];
 
         /*
@@ -147,23 +225,23 @@ class DatabaseSeeder extends Seeder
                 UserRoles::PROPERTY_OWNER => Owner::updateOrCreate(
                     ['user_id' => $user->id],
                     [
-                        'national_id' => null,
-                        'bank_account' => null,
-                        'address' => null,
-                        'verified_phone' => false,
+                        'national_id' => $userData['national_id'] ?? null,
+                        'bank_account' => $userData['bank_account'] ?? null,
+                        'address' => $userData['address'] ?? null,
+                        'verified_phone' => $userData['verified_phone'] ?? false,
                     ]
                 ),
                 UserRoles::CLIENT => Client::updateOrCreate(
                     ['user_id' => $user->id],
                     [
-                        'full_name' => $userData['name'],
-                        'gender' => null,
-                        'date_of_birth' => null,
-                        'phone' => null,
-                        'maximum_rent' => null,
-                        'preferred_location' => null,
-                        'preferred_rooms' => null,
-                        'preferred_lease' => null,
+                        'full_name' => $userData['full_name'] ?? $userData['name'],
+                        'gender' => $userData['gender'] ?? null,
+                        'date_of_birth' => $userData['date_of_birth'] ?? null,
+                        'phone' => $userData['client_phone'] ?? $userData['phone'],
+                        'maximum_rent' => $userData['maximum_rent'] ?? null,
+                        'preferred_location' => $userData['preferred_location'] ?? null,
+                        'preferred_rooms' => $userData['preferred_rooms'] ?? null,
+                        'preferred_lease' => $userData['preferred_lease'] ?? null,
                     ]
                 ),
             };
@@ -207,5 +285,12 @@ class DatabaseSeeder extends Seeder
         |--------------------------------------------------------------------------
         */
         $this->call(PropertySeeder::class);
+
+        /*
+        |--------------------------------------------------------------------------
+        | 7. Seed Client One appointments
+        |--------------------------------------------------------------------------
+        */
+        $this->call(AppointmentSeeder::class);
     }
 }
