@@ -94,4 +94,10 @@ class Application extends Model
         };
     }
 
+     public function isOverseenBy(User $user): bool
+    {
+        return $user->branch_id !== null
+            && (int) $this->property->branch_id === (int) $user->branch_id;
+    }
+
 }

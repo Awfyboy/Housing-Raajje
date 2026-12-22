@@ -37,6 +37,7 @@ use App\Http\Controllers\Staff\ApplicationController;
 use App\Http\Controllers\Staff\ClientController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\MaintenanceController as StaffMaintenanceController;
+use App\Http\Controllers\Staff\MessageController as StaffMessageController;
 use App\Http\Controllers\Staff\PropertyController as StaffPropertyController;
 use App\Http\Controllers\Staff\PropertyMatchingController;
 use App\Http\Controllers\Staff\ViewingController as StaffViewingController;
@@ -271,6 +272,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Payments
         Route::get('/payments', [App\Http\Controllers\Staff\PaymentController::class, 'index'])->name('payments.index');
         Route::post('/payments/{payment}/mark-paid', [App\Http\Controllers\Staff\PaymentController::class, 'markPaid'])->name('payments.mark-paid');
+
+        // Messages (read only oversight)
+        Route::get('/messages', [StaffMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messages/{application}', [StaffMessageController::class, 'show'])->name('messages.show');
 
         // Support tickets assigned to staff
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');

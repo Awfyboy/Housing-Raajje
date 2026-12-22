@@ -741,6 +741,16 @@
             </div>
 
             <div class="nav-group">
+                <span class="nav-heading">Communication</span>
+
+                <a href="{{ route('staff.messages.index') }}"
+                   class="nav-link @if(request()->is('staff/messages*')) active @endif">
+                    <span class="material-symbols-outlined">forum</span>
+                    Messages
+                </a>
+            </div>
+
+            <div class="nav-group">
                 <span class="nav-heading">Support</span>
 
                 <a href="{{ url('/staff/support') }}"
