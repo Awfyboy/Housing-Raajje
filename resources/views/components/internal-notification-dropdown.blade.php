@@ -18,6 +18,17 @@
         display: none;
     }
 
+    .notification-dot {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 9px;
+        height: 9px;
+        border: 2px solid var(--surface);
+        border-radius: 50%;
+        background: var(--danger);
+    }
+
     .notification-flyout-panel {
         position: absolute;
         top: calc(100% + 10px);
