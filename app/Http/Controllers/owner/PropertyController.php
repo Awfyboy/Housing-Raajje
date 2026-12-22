@@ -12,6 +12,7 @@ use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
 use App\Models\Entity\Viewing;
 use App\Models\Entity\ViewingFeedback;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,14 +23,16 @@ class PropertyController extends Controller
     // Show list of owner's properties
     public function index(Request $request)
     {
+        // Get the authenticated owner's profile record
         $owner = Auth::user()->ownerProfile;
 
         if (! $owner) {
             abort(403, 'negative on Owner profile.');
         }
 
+        // Fetch only properties belonging to this owner
         $properties = Property::where('owner_id', $owner->id)
-            // Filter based on the pill clicked
+            // Filter based on the status pill clicked (available, pending, rented, unavailable)
             ->when($request->filled('status'), function ($query) use ($request) {
                 return $query->where('status', $request->status);
             })
@@ -40,7 +43,7 @@ class PropertyController extends Controller
         return view('owner.properties.index', compact('properties'));
     }
 
-    // Show the registration form
+    // Show the registration form for creating a new property
     public function create()
     {
         $owner = Auth::user()->ownerProfile;
@@ -49,12 +52,13 @@ class PropertyController extends Controller
             abort(403, 'You do not have an Owner profile.');
         }
 
+        // Pass available branch locations for the dropdown
         $locations = BranchLocations::cases();
 
         return view('owner.properties.create', compact('locations'));
     }
 
-    // Handle the form submission
+    // Handle the form submission when registering a new property
     public function store(Request $request)
     {
         $owner = Auth::user()->ownerProfile;
@@ -63,6 +67,7 @@ class PropertyController extends Controller
             abort(403, 'You do not have an Owner profile.');
         }
 
+        // Validate incoming property details
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -70,15 +75,18 @@ class PropertyController extends Controller
             'bedrooms' => 'required|integer|min:1',
             'bathrooms' => 'nullable|integer|min:1',
             'address' => 'required|string|max:255',
+            // Location must match a valid BranchLocations enum and an existing branch slug
             'location' => ['required', Rule::enum(BranchLocations::class), Rule::exists('branches', 'location')],
             'monthly_rent' => 'required|numeric|min:0',
             'image' => 'nullable|image|max:2048',
         ]);
 
+        // Resolve which regional branch this property belongs to based on location enum
         $branchLocation = BranchLocations::from($data['location']);
         $branch = Branch::where('location', $branchLocation->value)->firstOrFail();
 
         // --- IMAGE UPLOAD ---
+        // Save uploaded photo into public/images/properties/
         $imagePath = null;
         if ($request->hasFile('image')) {
             $file = $request->file('image');
@@ -94,7 +102,7 @@ class PropertyController extends Controller
         try {
             DB::beginTransaction();
 
-            // 1. Create the Property (Status: Pending)
+            // 1. Create the Property (Status: Pending until staff/admin approves)
             $property = Property::create([
                 'owner_id' => $owner->id,
                 'branch_id' => $branch->id,
@@ -110,7 +118,7 @@ class PropertyController extends Controller
                 'status' => Property::STATUS_PENDING,
             ]);
 
-            // 2. Create the Registration Record for Admin Approval
+            // 2. Create the Registration Record for Staff/Admin Approval queue
             PropertyRegistration::create([
                 'property_id' => $property->id,
                 'submitted_by' => Auth::id(),
@@ -128,6 +136,13 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $branch->id),
+                'Property registration submitted',
+                "A new property, {$property->title}, is waiting for branch review.",
+                'property_submitted'
+            );
+
             DB::commit();
 
             return redirect()->route('owner.properties.index')
@@ -140,20 +155,21 @@ class PropertyController extends Controller
         }
     }
 
-
-    // Show single property details
+    // Show single property details, lease signing section, and viewing insights
     public function show(Property $property)
     {
         $owner = Auth::user()->ownerProfile;
 
+        // Ensure the logged-in owner actually owns this property
         if (! $owner || $property->owner_id !== $owner->id) {
             abort(403, 'Unauthorized action.');
         }
 
+        // Load registration history and branch info
         $property->load(['registrations', 'branch']);
 
-        // Find any lease ready for signing or currently active
-        $lease = Lease::with('payments')
+        // Find any lease ready for signing or currently active for this property
+        $lease = Lease::with(['payments' => fn ($q) => $q->orderBy('due_date')->orderBy('id')])
             ->where('property_id', $property->id)
             ->where('owner_id', $owner->id)
             ->whereIn('status', [
@@ -164,12 +180,11 @@ class PropertyController extends Controller
             ->latest()
             ->first();
 
-        // Find completed viewings for this property
+        // Find completed staff-escorted viewings for this property
         $completedViewings = Viewing::query()
             ->where('status', Viewing::STATUS_COMPLETED)
             ->whereNotNull('staff_id')
-            ->whereHas('application', fn ($query) =>
-                $query->where('property_id', $property->id)
+            ->whereHas('application', fn ($query) => $query->where('property_id', $property->id)
             );
 
         $totalViewings = (clone $completedViewings)->count();
@@ -181,15 +196,14 @@ class PropertyController extends Controller
             ->whereHas('viewing', function ($query) use ($property): void {
                 $query->where('status', Viewing::STATUS_COMPLETED)
                     ->whereNotNull('staff_id')
-                    ->whereHas('application', fn ($applicationQuery) =>
-                        $applicationQuery->where('property_id', $property->id)
+                    ->whereHas('application', fn ($applicationQuery) => $applicationQuery->where('property_id', $property->id)
                     );
             })
             ->selectRaw('reason_category, COUNT(*) as total')
             ->groupBy('reason_category')
             ->pluck('total', 'reason_category');
 
-        // Calculate viewing feedback statistics
+        // Calculate viewing feedback statistics (% + counts)
         $viewingReasonStats = collect(ViewingFeedback::REJECTION_REASONS)
             ->map(function (string $label, string $reason) use (
                 $reasonCounts,
@@ -208,7 +222,7 @@ class PropertyController extends Controller
             ->filter(fn (array $stat): bool => $stat['count'] > 0)
             ->values();
 
-        // Get viewing history for the property
+        // Get paginated anonymized viewing timeline for the property
         $viewingTimeline = (clone $completedViewings)
             ->with(['feedback'])
             ->orderByRaw('COALESCE(completed_at, scheduled_at) DESC')
@@ -228,10 +242,12 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
+        // Ensure this lease belongs to the authenticated owner
         if (! $owner || $lease->owner_id !== $owner->id) {
             abort(403, 'Unauthorized action.');
         }
 
+        // Only leases awaiting signatures can be signed
         if (! in_array($lease->status, [
             Lease::STATUS_PENDING_SIGNATURE,
             Lease::STATUS_DRAFT,
@@ -239,13 +255,14 @@ class PropertyController extends Controller
             return back()->with('error', 'This lease is not open for signing.');
         }
 
+        // Prevent duplicate signatures
         if ($lease->owner_signed_at) {
             return back()->with('error', 'You have already signed this lease.');
         }
 
-        // Optional: owner can confirm or adjust the payment due date
         $data = $request->validate([
-            'payment_due_date' => 'nullable|date',
+            'payment_due_date' => ['nullable', 'date'],
+            'payment_method' => ['nullable', 'in:bank_transfer,cash,cheque,online'],
         ]);
 
         try {
@@ -256,14 +273,30 @@ class PropertyController extends Controller
                 'owner_signed_at' => now(),
             ]);
 
-            // Apply the specified due date to pending payments
-            if (! empty($data['payment_due_date'])) {
+            // Optional: apply chosen payment method to pending payments (if provided)
+            if (! empty($data['payment_method'])) {
                 $lease->payments()
                     ->where('status', Payment::STATUS_PENDING)
                     ->update([
-                        'due_date' => $data['payment_due_date'],
+                        'payment_method' => $data['payment_method'],
                     ]);
             }
+
+            // Adjust upfront payment due dates (advance & deposit) to the chosen date.
+            // Monthly rent rows keep their existing schedule.
+            if (! empty($data['payment_due_date'])) {
+                $dueDate = Carbon::parse($data['payment_due_date'])->toDateString();
+
+                $lease->payments()
+                    ->where('status', Payment::STATUS_PENDING)
+                    ->whereIn('payment_type', ['advance', 'deposit'])
+                    ->update([
+                        'due_date' => $dueDate,
+                    ]);
+            }
+
+            // Repair/re-align pending monthly rent rows in case they were flattened
+            $this->alignPendingRentSchedule($lease);
 
             // Audit Log: Lease signed by owner
             AuditLog::create([
@@ -275,11 +308,22 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            $lease->load(['client.user', 'staff.user']);
+            $recipients = collect([
+                $lease->client?->user,
+                $lease->staff?->user,
+            ])->filter()->unique('id');
+            $this->notifyUsers($recipients,
+                'Lease signed by owner',
+                "The owner signed lease {$lease->lease_number}.",
+                'lease_owner_signed'
+            );
+
             DB::commit();
 
             return back()->with(
                 'success',
-                'Lease signed successfully. Awaiting staff final approval.'
+                'Lease agreement signed successfully! Staff will review the signed lease for final activation.'
             );
 
         } catch (\Exception $e) {
@@ -287,8 +331,41 @@ class PropertyController extends Controller
 
             return back()->withInput()->with(
                 'error',
-                'Something went wrong: ' . $e->getMessage()
+                'Something went wrong: '.$e->getMessage()
             );
+        }
+    }
+
+    // Ensuring rent schedule
+    private function alignPendingRentSchedule(Lease $lease): void
+    {
+        $start = Carbon::parse($lease->start_date);
+
+        $monthlyRent = (float) $lease->monthly_rent;
+        $advanceAmount = (float) $lease->advance_payment;
+
+        $advanceCoversMonths = $advanceAmount > 0
+            ? max(1, (int) floor($advanceAmount / $monthlyRent))
+            : 0;
+
+        $rents = $lease->payments()
+            ->where('payment_type', 'rent')
+            ->orderBy('id')
+            ->get();
+
+        $monthOffset = $advanceCoversMonths;
+
+        foreach ($rents as $rent) {
+            // Only adjust pending/overdue (not already paid) rent rows
+            if ($rent->status !== Payment::STATUS_PAID) {
+                $dueDate = $start->copy()->addMonthsNoOverflow($monthOffset);
+
+                $rent->update([
+                    'due_date' => $dueDate->toDateString(),
+                ]);
+            }
+
+            $monthOffset++;
         }
     }
 
@@ -297,17 +374,19 @@ class PropertyController extends Controller
     {
         $owner = Auth::user()->ownerProfile;
 
+        // Ensure the owner owns this property before editing
         if (! $owner || $property->owner_id !== $owner->id) {
             abort(403, 'Unauthorized action.');
         }
 
+        // Load current branch if not already loaded, and pass location options
         $property->loadMissing('branch');
         $locations = BranchLocations::cases();
 
         return view('owner.properties.edit', compact('property', 'locations'));
     }
 
-    // Handle the edit form submission
+    // Handle the edit form submission and resubmit for approval
     public function update(Request $request, Property $property)
     {
         $owner = Auth::user()->ownerProfile;
@@ -316,6 +395,7 @@ class PropertyController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Validate updated property details
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -331,7 +411,7 @@ class PropertyController extends Controller
         $branchLocation = BranchLocations::from($data['location']);
         $branch = Branch::where('location', $branchLocation->value)->firstOrFail();
 
-        // --- IMAGE UPLOAD (only if a new file is provided) ---
+        // --- IMAGE UPLOAD (only replace if a new file is provided) ---
         $imagePath = $property->image_path;
         if ($request->hasFile('image')) {
             $file = $request->file('image');
@@ -347,7 +427,7 @@ class PropertyController extends Controller
         try {
             DB::beginTransaction();
 
-            // 1. Update the Property
+            // 1. Update the Property and reset status back to Pending for re-review
             $property->update([
                 'branch_id' => $branch->id,
                 'title' => $data['title'],
@@ -359,10 +439,10 @@ class PropertyController extends Controller
                 'address' => $data['address'],
                 'location' => $branchLocation->label(),
                 'monthly_rent' => $data['monthly_rent'],
-                'status' => Property::STATUS_PENDING, // Reset to pending
+                'status' => Property::STATUS_PENDING, // Reset to pending for staff/admin re-approval
             ]);
 
-            // 2. Reset the Registration status
+            // 2. Reset the latest Registration status so it reappears in the approval queue
             $registration = $property->registrations()->latest()->first();
             if ($registration) {
                 $registration->update([
@@ -384,6 +464,13 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $branch->id),
+                'Property resubmitted',
+                "{$property->title} was updated and is waiting for review.",
+                'property_resubmitted'
+            );
+
             DB::commit();
 
             return redirect()->route('owner.properties.index')
@@ -396,7 +483,7 @@ class PropertyController extends Controller
         }
     }
 
-    // Delete the property
+    // Delete the property permanently
     public function destroy(Property $property)
     {
         $owner = Auth::user()->ownerProfile;
@@ -408,7 +495,7 @@ class PropertyController extends Controller
         $title = $property->title;
         $propertyId = $property->id;
 
-        // Audit Log: Property Deleted (Log before deleting so we have the ID)
+        // Audit Log: Property Deleted (Log before deleting so we retain the ID and title)
         AuditLog::create([
             'actor_id' => auth()->id(),
             'action' => 'DELETE_PROPERTY',
@@ -418,7 +505,15 @@ class PropertyController extends Controller
             'ip_address' => request()->ip(),
         ]);
 
+        $branchTeam = $this->branchTeamUsers((int) $property->branch_id);
         $property->delete();
+
+        $this->notifyUsers(
+            $branchTeam,
+            'Property removed',
+            "{$title} was removed by its owner.",
+            'property_deleted'
+        );
 
         return redirect()->route('owner.properties.index')
             ->with('success', 'Property deleted successfully.');

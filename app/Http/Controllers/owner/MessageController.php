@@ -21,8 +21,7 @@ class MessageController extends Controller
             ->whereHas('property', fn ($q) => $q->where('owner_id', $owner->id))
             ->with(['property', 'client', 'latestMessage'])
             // number of messages sent to this owner that they haven't opened yet
-            ->withCount(['messages as unread_count' => fn ($q) =>
-                $q->where('receiver_id', $user->id)->whereNull('read_at')])
+            ->withCount(['messages as unread_count' => fn ($q) => $q->where('receiver_id', $user->id)->whereNull('read_at')])
             // newest conversation first, applications without messages go last
             ->withMax('messages', 'created_at')
             ->orderByDesc('messages_max_created_at')
@@ -75,6 +74,14 @@ class MessageController extends Controller
             'lease_id' => $application->lease?->id,
             'body' => $data['body'],
         ]);
+
+        $application->loadMissing(['client.user', 'property.owner.user']);
+        $this->notifyUsers(
+            [$application->client?->user, $application->property?->owner?->user],
+            'New message',
+            "You received a new message about {$application->property?->title}.",
+            'conversation_message'
+        );
 
         return redirect()->route('owner.messages.show', $application);
     }

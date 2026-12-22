@@ -7,6 +7,7 @@ use App\Models\Entity\Application;
 use App\Models\Entity\Client;
 use App\Models\Entity\Property;
 use App\Models\User;
+use App\Notifications\DatabaseNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -34,6 +35,11 @@ class PropertyApplicationTest extends TestCase
             'client_id' => $client->id,
             'property_id' => $property->id,
             'status' => Application::STATUS_PENDING,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $property->owner->user_id,
+            'type' => DatabaseNotification::class,
         ]);
 
         $this->get(route('client.properties.show', $property))

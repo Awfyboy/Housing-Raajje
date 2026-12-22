@@ -789,6 +789,7 @@
             @endphp
 
             <div class="topbar-actions">
+                <x-internal-notification-dropdown />
                 @yield('header-actions')
 
                 <details class="profile-menu">

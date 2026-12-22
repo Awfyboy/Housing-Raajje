@@ -74,7 +74,7 @@
         <div class="pay-stat-value" style="color:#0369a1;">MVR {{ number_format((float) ($stats['awaiting_verification'] ?? 0), 2) }}</div>
     </div>
     <div class="pay-stat-card">
-        <div class="pay-stat-label">Pending</div>
+        <div class="pay-stat-label">Pending (Upcoming)</div>
         <div class="pay-stat-value" style="color:#b45309;">MVR {{ number_format((float) $stats['pending'], 2) }}</div>
     </div>
     <div class="pay-stat-card">
@@ -100,7 +100,7 @@
 
             <select name="status" class="form-control" style="padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #ddd;">
                 <option value="">All Statuses</option>
-                <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
+                <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending (Upcoming)</option>
                 <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>Paid</option>
                 <option value="overdue" {{ request('status') === 'overdue' ? 'selected' : '' }}>Overdue</option>
             </select>
@@ -114,7 +114,7 @@
             <thead>
                 <tr style="border-bottom: 1px solid #dfe6ef;">
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Lease / Property</th>
-                    <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Type</th>
+                    <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Type / Description</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Amount</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Client Method</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Due Date</th>
@@ -141,8 +141,13 @@
                                 {{ $payment->lease->property->title ?? '—' }} · {{ $payment->lease->client->user->name ?? '' }}
                             </div>
                         </td>
-                        <td style="padding: 0.6rem 0.75rem; text-transform: capitalize; font-weight: 600; color: #4a5568;">
-                            {{ $payment->payment_type }}
+                        <td style="padding: 0.6rem 0.75rem;">
+                            <div style="text-transform: capitalize; font-weight: 600; color: #4a5568;">
+                                {{ $payment->payment_type }}
+                            </div>
+                            @if($payment->notes)
+                                <div style="font-size: 11px; color: #71829e;">{{ $payment->notes }}</div>
+                            @endif
                         </td>
                         <td style="padding: 0.6rem 0.75rem; font-weight: 700; color: #151e32; white-space: nowrap;">
                             MVR {{ number_format((float) $payment->amount, 2) }}
@@ -151,7 +156,26 @@
                             {{ $payment->payment_method ? str_replace('_', ' ', $payment->payment_method) : 'Not set' }}
                         </td>
                         <td style="padding: 0.6rem 0.75rem; font-size: 11px; color: #71829e;">
-                            {{ optional($payment->due_date)->format('d M Y') ?? '—' }}
+                            <div>{{ optional($payment->due_date)->format('d M Y') ?? '—' }}</div>
+                            @if($payment->status !== 'paid' && $payment->due_date)
+                                @php
+                                    $today = now()->startOfDay();
+                                    $due   = $payment->due_date->copy()->startOfDay();
+                                    if ($due->lt($today)) {
+                                        $days = (int) $due->diffInDays($today);
+                                        $txt = "Overdue by {$days} " . ($days === 1 ? 'day' : 'days');
+                                        $col = '#ba1a1a';
+                                    } elseif ($due->equalTo($today)) {
+                                        $txt = 'Due today';
+                                        $col = '#0369a1';
+                                    } else {
+                                        $days = (int) $today->diffInDays($due);
+                                        $txt = "Due in {$days} " . ($days === 1 ? 'day' : 'days');
+                                        $col = '#b45309';
+                                    }
+                                @endphp
+                                <div style="font-weight:700; margin-top:2px; color: {{ $col }};">{{ $txt }}</div>
+                            @endif
                         </td>
                         <td style="padding: 0.6rem 0.75rem;">
                             @php
@@ -190,11 +214,6 @@
                                     <div>
                                         <span class="client-paid-badge">Client Reported Paid — Verify</span>
                                     </div>
-                                    @if($payment->notes)
-                                        <div style="font-size: 11px; color: #475569; margin-bottom: 4px;">
-                                            Note: {{ $payment->notes }}
-                                        </div>
-                                    @endif
                                 @else
                                     <div style="font-size: 11px; color: #71829e; margin-bottom: 4px;">
                                         Waiting for client payment

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BranchLocations;
+use App\Enums\UserRoles;
 use App\Http\Controllers\Controller;
+use App\Models\Entity\AuditLog;
 use App\Models\Entity\Branch;
 use App\Models\User;
-use App\Models\Entity\AuditLog;
-use App\Enums\UserRoles;
-use App\Enums\BranchLocations;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -69,6 +69,13 @@ class BranchController extends Controller
             'ip_address' => request()->ip(),
         ]);
 
+        $this->notifyUsers(
+            [$branch->manager],
+            'Branch assignment created',
+            "You have been assigned to manage the {$branch->name} branch.",
+            'branch_created'
+        );
+
         return redirect()->route('admin.branches.index')
             ->with('status', "Branch '{$branch->name}' created successfully.");
     }
@@ -95,6 +102,7 @@ class BranchController extends Controller
             'manager_id' => ['nullable', 'exists:users,id'],
         ]);
 
+        $previousManager = $branch->manager;
         if ($branch->manager_id !== $data['manager_id']) {
             $oldManagerId = $branch->manager_id;
             $oldManagerName = $oldManagerId ? User::find($oldManagerId)?->name : 'none';
@@ -131,6 +139,14 @@ class BranchController extends Controller
             'description' => "Updated branch: {$branch->name}.",
             'ip_address' => request()->ip(),
         ]);
+
+        $branch->load('manager');
+        $this->notifyUsers(
+            [$previousManager, $branch->manager],
+            'Branch assignment updated',
+            "Management details for the {$branch->name} branch were updated.",
+            'branch_updated'
+        );
 
         return redirect()->route('admin.branches.index')
             ->with('status', "Branch '{$branch->name}' updated successfully.");

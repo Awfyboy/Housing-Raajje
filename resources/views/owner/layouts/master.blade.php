@@ -624,6 +624,10 @@
 
                 <!-- Header actions -->
                 <div class="header-actions order-lg-3">
+                    @php
+                        $headerNotifications = auth()->user()->unreadNotifications()->latest()->take(5)->get();
+                        $headerUnreadCount = auth()->user()->unreadNotifications()->count();
+                    @endphp
                     <div class="dropdown">
                         <button
                             class="icon-button"
@@ -633,28 +637,26 @@
                             aria-label="Notifications"
                         >
                             <span class="material-symbols-outlined">notifications</span>
-                            <span class="notification-dot"></span>
+                            @if ($headerUnreadCount > 0)
+                                <span class="notification-dot"></span>
+                            @endif
                         </button>
-
-                        <ul class="dropdown-menu dropdown-menu-end shadow mt-2">
-                            <li>
-                                <h6 class="dropdown-header">Notifications</h6>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ route('owner.viewings.index') }}">
-                                    Upcoming property viewing
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url('/owner/leases') }}">
-                                    Lease renewal reminder
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url('/owner/notifications') }}">
-                                    View all notifications
-                                </a>
-                            </li>
+                        <ul class="dropdown-menu dropdown-menu-end shadow mt-2" style="min-width: 320px;">
+                            <li><h6 class="dropdown-header">New notifications</h6></li>
+                            @forelse ($headerNotifications as $notification)
+                                <li>
+                                    <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item text-start {{ $notification->read_at ? '' : 'fw-bold' }}">
+                                            {{ $notification->data['title'] ?? 'Notification' }}
+                                        </button>
+                                    </form>
+                                </li>
+                            @empty
+                                <li><span class="dropdown-item-text text-muted small px-3">You're all caught up.</span></li>
+                            @endforelse
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ route('notifications.index') }}">View all notifications</a></li>
                         </ul>
                     </div>
 
