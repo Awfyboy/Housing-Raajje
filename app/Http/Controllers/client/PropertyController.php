@@ -74,8 +74,8 @@ class PropertyController extends Controller
         $activeViewing = null;
 
         if ($client) {
-            // Find an existing lease
-            $lease = Lease::with('payments')
+            // Find an existing lease (ordered payment schedule)
+            $lease = Lease::with(['payments' => fn ($q) => $q->orderBy('due_date')->orderBy('id')])
                 ->where('property_id', $property->id)
                 ->where('client_id', $client->id)
                 ->whereIn('status', [
@@ -161,11 +161,12 @@ class PropertyController extends Controller
                 'client_signed_at' => now(),
             ]);
 
+            // Apply chosen payment method to ALL pending payments.
+            // Do NOT overwrite due_date here — keep the staggered schedule from staff/owner.
             $lease->payments()
                 ->where('status', Payment::STATUS_PENDING)
                 ->update([
                     'payment_method' => $data['payment_method'],
-                    'due_date' => $lease->start_date->toDateString(),
                 ]);
 
             AuditLog::create([
@@ -198,7 +199,6 @@ class PropertyController extends Controller
             );
         }
     }
-
 
     // Show the client's submitted applications
     public function myApplications()

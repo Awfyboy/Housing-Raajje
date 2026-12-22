@@ -9,6 +9,7 @@ use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
 use App\Models\Entity\Property;
 use App\Models\Entity\Staff;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -75,7 +76,7 @@ class LeaseController extends Controller
         return view('staff.leases.create', compact('application'));
     }
 
-    // Store new lease and generate initial pending payments
+    // Store new lease and generate the full payment schedule
     public function store(Request $request)
     {
         $staff = $this->currentStaff();
@@ -123,40 +124,69 @@ class LeaseController extends Controller
                 'status'           => Lease::STATUS_PENDING_SIGNATURE,
             ]);
 
-            // Create initial pending payments
-            // 1. Advance Payment
-            if (($data['advance_payment'] ?? 0) > 0) {
+            $start = Carbon::parse($data['start_date']);
+            $end   = Carbon::parse($data['end_date']);
+
+            $monthlyRent   = (float) $data['monthly_rent'];
+            $advanceAmount = (float) ($data['advance_payment'] ?? 0);
+            $depositAmount = (float) ($data['security_deposit'] ?? 0);
+
+            // 1. Advance Payment — ONE TIME (covers initial month(s))
+            if ($advanceAmount > 0) {
                 Payment::create([
                     'lease_id'     => $lease->id,
                     'recorded_by'  => Auth::id(),
-                    'amount'       => $data['advance_payment'],
+                    'amount'       => $advanceAmount,
                     'payment_type' => 'advance',
                     'status'       => Payment::STATUS_PENDING,
-                    'due_date'     => $data['start_date'],
+                    'due_date'     => $start->toDateString(),
+                    'notes'        => 'Advance payment (covers initial month(s))',
                 ]);
             }
 
-            // 2. Security Deposit
-            if (($data['security_deposit'] ?? 0) > 0) {
+            // 2. Security Deposit — ONE TIME (refundable hold)
+            if ($depositAmount > 0) {
                 Payment::create([
                     'lease_id'     => $lease->id,
                     'recorded_by'  => Auth::id(),
-                    'amount'       => $data['security_deposit'],
+                    'amount'       => $depositAmount,
                     'payment_type' => 'deposit',
                     'status'       => Payment::STATUS_PENDING,
-                    'due_date'     => $data['start_date'],
+                    'due_date'     => $start->toDateString(),
+                    'notes'        => 'Refundable security deposit',
                 ]);
             }
 
-            // 3. First Month Rent
-            Payment::create([
-                'lease_id'     => $lease->id,
-                'recorded_by'  => Auth::id(),
-                'amount'       => $data['monthly_rent'],
-                'payment_type' => 'rent',
-                'status'       => Payment::STATUS_PENDING,
-                'due_date'     => $data['start_date'],
-            ]);
+            // 3. Recurring Monthly Rent
+            // If advance covers N full months (minimum 1 when any advance exists), rent starts at Month N+1.
+            $advanceCoversMonths = $advanceAmount > 0
+                ? max(1, (int) floor($advanceAmount / $monthlyRent))
+                : 0;
+
+            $offset = $advanceCoversMonths;
+            $monthNumber = $advanceCoversMonths + 1;
+
+            while (true) {
+                $dueDate = $start->copy()->addMonthsNoOverflow($offset);
+
+                // FIX: gte() excludes a payment due exactly on end_date
+                if ($dueDate->gte($end)) {
+                    break;
+                }
+
+                Payment::create([
+                    'lease_id'     => $lease->id,
+                    'recorded_by'  => Auth::id(),
+                    'amount'       => $monthlyRent,
+                    'payment_type' => 'rent',
+                    'status'       => Payment::STATUS_PENDING,
+                    'due_date'     => $dueDate->toDateString(),
+                    'notes'        => "Month {$monthNumber} rent",
+                ]);
+
+                $offset++;
+                $monthNumber++;
+            }
 
             // Audit Log
             AuditLog::create([
@@ -196,49 +226,63 @@ class LeaseController extends Controller
             'client.user',
             'staff.user',
             'application',
-            'payments' => fn ($q) => $q->orderBy('due_date'),
+            'payments' => fn ($q) => $q->orderBy('due_date')->orderBy('id'),
         ]);
 
-        return view('staff.leases.show', compact('lease'));
+        $payments = $lease->payments;
+
+        $upfrontTotal   = (float) $payments->whereIn('payment_type', ['advance', 'deposit'])->sum('amount');
+        $rentTotal      = (float) $payments->where('payment_type', 'rent')->sum('amount');
+        $paidTotal      = (float) $payments->where('status', Payment::STATUS_PAID)->sum('amount');
+        $unpaidTotal    = (float) $payments->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])->sum('amount');
+
+        return view('staff.leases.show', compact(
+            'lease',
+            'upfrontTotal',
+            'rentTotal',
+            'paidTotal',
+            'unpaidTotal'
+        ));
     }
-    // Activates the lease
+
+    // Activates the lease after both client and owner signed
     public function activate(Request $request, Lease $lease)
     {
-    $branchId = Auth::user()->branch_id;
+        $branchId = Auth::user()->branch_id;
 
-    abort_unless(
-        $lease->property && $lease->property->branch_id === $branchId,
-        403,
-        'This lease belongs to another branch.'
-    );
+        abort_unless(
+            $lease->property && $lease->property->branch_id === $branchId,
+            403,
+            'This lease belongs to another branch.'
+        );
 
-    if ($lease->status === Lease::STATUS_ACTIVE) {
-        return back()->with('error', 'Lease is already active.');
-    }
+        if ($lease->status === Lease::STATUS_ACTIVE) {
+            return back()->with('error', 'Lease is already active.');
+        }
 
-    if (!$lease->client_signed_at || !$lease->owner_signed_at) {
-        return back()->with('error', 'Both client and owner must sign before final approval.');
-    }
+        if (!$lease->client_signed_at || !$lease->owner_signed_at) {
+            return back()->with('error', 'Both client and owner must sign before final approval.');
+        }
 
-    DB::transaction(function () use ($lease, $request) {
-        $lease->update([
-            'status' => Lease::STATUS_ACTIVE,
-        ]);
+        DB::transaction(function () use ($lease, $request) {
+            $lease->update([
+                'status' => Lease::STATUS_ACTIVE,
+            ]);
 
-        $lease->property->update([
-            'status' => Property::STATUS_RENTED,
-        ]);
+            $lease->property->update([
+                'status' => Property::STATUS_RENTED,
+            ]);
+            // Audit log to activate
+            AuditLog::create([
+                'actor_id'    => Auth::id(),
+                'action'      => 'ACTIVATE_LEASE',
+                'entity_type' => 'Lease',
+                'entity_id'   => $lease->id,
+                'description' => "Final approval given. Lease {$lease->lease_number} activated and property marked as rented.",
+                'ip_address'  => $request->ip(),
+            ]);
+        });
 
-        AuditLog::create([
-            'actor_id'    => Auth::id(),
-            'action'      => 'ACTIVATE_LEASE',
-            'entity_type' => 'Lease',
-            'entity_id'   => $lease->id,
-            'description' => "Final approval given. Lease {$lease->lease_number} activated and property marked as rented.",
-            'ip_address'  => $request->ip(),
-        ]);
-    });
-
-    return back()->with('status', 'Lease activated. Property is now Rented and payments are unlocked.');
+        return back()->with('status', 'Lease activated. Property is now Rented and payments are unlocked.');
     }
 }

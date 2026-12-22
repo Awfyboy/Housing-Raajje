@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
 use App\Models\Entity\AuditLog;
+use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,11 +16,11 @@ class PaymentController extends Controller
     public function index(Request $request)
     {
         $branchId = Auth::user()->branch_id;
+        $today    = now()->toDateString();
 
         $payments = Payment::query()
             ->with(['lease.property', 'lease.client.user', 'recordedBy'])
             ->whereHas('lease.property', fn ($q) => $q->where('branch_id', $branchId))
-            ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
             ->when($request->input('type'), fn ($q, $t) => $q->where('payment_type', $t))
             ->when($request->input('search'), function ($q, $search) {
                 $q->where(function ($q) use ($search) {
@@ -28,14 +29,31 @@ class PaymentController extends Controller
                       ->orWhereHas('lease.property', fn ($p) => $p->where('title', 'like', "%{$search}%"));
                 });
             })
+            ->when($request->input('status'), function ($q, $status) use ($today) {
+                if ($status === 'paid') {
+                    $q->where('status', Payment::STATUS_PAID);
+                } elseif ($status === 'overdue') {
+                    $q->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])
+                      ->whereNotNull('due_date')
+                      ->whereDate('due_date', '<', $today);
+                } elseif ($status === 'pending') {
+                    $q->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])
+                      ->where(function ($sub) use ($today) {
+                          $sub->whereNull('due_date')
+                              ->orWhereDate('due_date', '>=', $today);
+                      });
+                } else {
+                    $q->where('status', $status);
+                }
+            })
             ->orderByRaw("
                 CASE
-                    WHEN status = 'pending' AND transaction_reference IS NOT NULL AND transaction_reference != '' THEN 0
-                    WHEN status = 'overdue' THEN 1
-                    WHEN status = 'pending' THEN 2
+                    WHEN status != 'paid' AND transaction_reference IS NOT NULL AND transaction_reference != '' THEN 0
+                    WHEN status != 'paid' AND due_date IS NOT NULL AND date(due_date) < ? THEN 1
+                    WHEN status != 'paid' THEN 2
                     ELSE 3
                 END
-            ")
+            ", [$today])
             ->orderBy('due_date')
             ->paginate(15)
             ->withQueryString();
@@ -43,14 +61,28 @@ class PaymentController extends Controller
         // Base query for branch stats
         $baseQuery = Payment::whereHas('lease.property', fn ($q) => $q->where('branch_id', $branchId));
 
+        $unpaidQuery = (clone $baseQuery)->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE]);
+
         $stats = [
-            'collected' => (clone $baseQuery)->where('status', Payment::STATUS_PAID)->sum('amount'),
-            'pending'   => (clone $baseQuery)->where('status', Payment::STATUS_PENDING)->sum('amount'),
-            'overdue'   => (clone $baseQuery)->where('status', Payment::STATUS_OVERDUE)->sum('amount'),
-            'awaiting_verification' => (clone $baseQuery)
-                ->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])
+            'collected' => (float) (clone $baseQuery)
+                ->where('status', Payment::STATUS_PAID)
+                ->sum('amount'),
+
+            'awaiting_verification' => (float) (clone $unpaidQuery)
                 ->whereNotNull('transaction_reference')
                 ->where('transaction_reference', '!=', '')
+                ->sum('amount'),
+
+            'overdue' => (float) (clone $unpaidQuery)
+                ->whereNotNull('due_date')
+                ->whereDate('due_date', '<', $today)
+                ->sum('amount'),
+
+            'pending' => (float) (clone $unpaidQuery)
+                ->where(function ($q) use ($today) {
+                    $q->whereNull('due_date')
+                      ->orWhereDate('due_date', '>=', $today);
+                })
                 ->sum('amount'),
         ];
 
@@ -72,7 +104,7 @@ class PaymentController extends Controller
             return back()->with('error', 'This payment is already marked as paid.');
         }
 
-        if ($payment->lease->status !== \App\Models\Entity\Lease::STATUS_ACTIVE) {
+        if ($payment->lease->status !== Lease::STATUS_ACTIVE) {
             return back()->with('error', 'Lease must be fully signed (active) before confirming payments.');
         }
 
@@ -95,7 +127,7 @@ class PaymentController extends Controller
             'notes'                 => $data['notes'] ?? $payment->notes,
             'recorded_by'           => Auth::id(),
         ]);
-
+        // Audit log for confirm payment 
         AuditLog::create([
             'actor_id'    => Auth::id(),
             'action'      => 'CONFIRM_PAYMENT',

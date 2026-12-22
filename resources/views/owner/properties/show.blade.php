@@ -26,6 +26,17 @@
         <div class="alert alert-danger mb-4">{{ session('error') }}</div>
     @endif
 
+    {{-- Validation Errors --}}
+    @if ($errors->any())
+        <div class="alert alert-danger mb-4">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <!-- Property Image -->
     <div class="hr-card mb-4 p-0" style="overflow:hidden;">
         <img src="{{ $property->image_url }}"
@@ -129,15 +140,25 @@
             @if (in_array($lease->status, ['pending_signature', 'draft']))
                 @if (! $lease->owner_signed_at)
                     <hr class="my-3">
+                    @php
+                        $advancePayment = $lease->payments->firstWhere('payment_type', 'advance');
+                        $upfrontPayment = $advancePayment ?? $lease->payments->first();
+                        $defaultDueDate = $upfrontPayment?->due_date?->format('Y-m-d')
+                            ?? optional($lease->start_date)->format('Y-m-d');
+                    @endphp
+
                     <form method="POST" action="{{ route('owner.leases.sign', $lease) }}">
                         @csrf
                         <div class="row g-3 align-items-end">
                             <div class="col-12 col-md-6">
                                 <label class="form-label fw-bold small">
-                                    Confirm / Adjust Payment Due Date for Rent
+                                    Confirm / Adjust Upfront Payment Due Date (Advance &amp; Deposit)
                                 </label>
                                 <input type="date" name="payment_due_date" class="form-control"
-                                       value="{{ old('payment_due_date', optional($lease->payments->first()->due_date ?? $lease->start_date)->format('Y-m-d')) }}">
+                                    value="{{ old('payment_due_date', $defaultDueDate) }}">
+                                <div class="form-text small text-muted-custom mt-1">
+                                    Only affects the one-time Advance &amp; Deposit due dates. Recurring monthly rent keeps its schedule.
+                                </div>
                                 @error('payment_due_date')
                                     <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
@@ -219,7 +240,7 @@
                 <div class="hr-card h-100">
                     <h3 class="hr-card-title mb-3">Reasons clients did not proceed</h3>
                     <p class="small text-muted-custom">Percentages are based on all completed, staff-escorted viewings.</p>
-                    @forelse ($viewingReasonStats as $stat)
+                    @forelse ($viewingReasonStats ?? [] as $stat)
                         <div class="mb-3">
                             <div class="d-flex justify-content-between gap-3 small mb-1">
                                 <span>{{ $stat['label'] }}</span>
@@ -240,10 +261,10 @@
             <div class="col-12 col-lg-7">
                 <div class="hr-card">
                     <h3 class="hr-card-title mb-3">Anonymized viewing timeline</h3>
-                    @forelse ($viewingTimeline as $viewing)
+                    @forelse ($viewingTimeline ?? [] as $viewing)
                         <article class="border-bottom pb-3 mb-3">
                             <p class="eyebrow mb-1">
-                                {{ ($viewing->completed_at ?? $viewing->scheduled_at)->format('d M Y, h:i A') }}
+                                {{ \Carbon\Carbon::parse($viewing->completed_at ?? $viewing->scheduled_at)->format('d M Y, h:i A') }}
                             </p>
                             @if ($viewing->feedback?->reason_category)
                                 <p class="mb-1">
@@ -263,7 +284,7 @@
                         <p class="text-muted-custom mb-0">There are no completed viewings for this property yet.</p>
                     @endforelse
 
-                    @if ($viewingTimeline->hasPages())
+                    @if (method_exists($viewingTimeline, 'hasPages') && $viewingTimeline->hasPages())
                         <div class="mt-3">{{ $viewingTimeline->links() }}</div>
                     @endif
                 </div>

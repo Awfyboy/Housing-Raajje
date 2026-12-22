@@ -24,14 +24,69 @@
         color: #151e32;
         font-size: 14px;
     }
+
+    /* Lease form — scoped styles, no Bootstrap dependency */
     .lease-field-label {
         font-size: 11px;
         color: #71829e;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         font-weight: 700;
-        margin-bottom: 4px;
+        margin-bottom: 6px;
         display: block;
+    }
+    .lease-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px 18px;
+        margin-bottom: 20px;
+    }
+    .lease-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px 18px;
+        margin-bottom: 20px;
+    }
+    .lease-field { display: flex; flex-direction: column; min-width: 0; }
+    .lease-input {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid #d7e0ec;
+        border-radius: 9px;
+        background: #fff;
+        color: #151e32;
+        font-size: 13px;
+        font-family: inherit;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .lease-input:focus {
+        outline: none;
+        border-color: #111827;
+        box-shadow: 0 0 0 3px rgba(17, 24, 39, .08);
+    }
+    .lease-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid #eef2f7;
+    }
+    .lease-actions .hint {
+        font-size: 12px;
+        color: #71829e;
+        line-height: 1.5;
+        margin: 0;
+        max-width: 560px;
+    }
+    @media (max-width: 700px) {
+        .lease-grid-2,
+        .lease-grid-3 { grid-template-columns: 1fr; }
+        .lease-actions { flex-direction: column; align-items: stretch; }
+        .lease-actions .btn { width: 100%; text-align: center; }
     }
 </style>
 @endpush
@@ -60,6 +115,7 @@
     </div>
 @endif
 
+{{-- Application & listing summary --}}
 <div class="card mb-4">
     <div class="card-heading">
         <div>
@@ -68,8 +124,8 @@
                 Application #{{ $application->id }} · Submitted {{ optional($application->submitted_at)->format('d M Y') }}
             </div>
         </div>
-        <span class="status" style="background: #fff6df; color: #b45309;">
-            Pending Signature
+        <span class="status" style="background: #e5f5ec; color: #33825a;">
+            Approved Application
         </span>
     </div>
 
@@ -128,45 +184,43 @@
         @csrf
         <input type="hidden" name="application_id" value="{{ $application->id }}">
 
-        <div class="row g-3 mb-4">
-            <div class="col-md-6">
-                <label class="lease-field-label">Start Date</label>
-                <input type="date" name="start_date" class="form-control"
+        {{-- Dates --}}
+        <div class="lease-grid-2">
+            <div class="lease-field">
+                <label class="lease-field-label" for="start_date">Start Date</label>
+                <input type="date" id="start_date" name="start_date" class="lease-input"
                        value="{{ old('start_date', now()->addDays(3)->format('Y-m-d')) }}" required>
             </div>
-            <div class="col-md-6">
-                <label class="lease-field-label">End Date</label>
-                <input type="date" name="end_date" class="form-control"
-                       value="{{ old('end_date', now()->addYear()->format('Y-m-d')) }}" required>
+            <div class="lease-field">
+                <label class="lease-field-label" for="end_date">End Date</label>
+                <input type="date" id="end_date" name="end_date" class="lease-input"
+                       value="{{ old('end_date', now()->addDays(3)->addYear()->subDay()->format('Y-m-d')) }}" required>
             </div>
         </div>
 
-        <div class="row g-3 mb-4">
-            <div class="col-md-4">
-                <label class="lease-field-label">Monthly Rent (MVR)</label>
-                <input type="number" step="0.01" name="monthly_rent" class="form-control"
+        {{-- Amounts --}}
+        <div class="lease-grid-3">
+            <div class="lease-field">
+                <label class="lease-field-label" for="monthly_rent">Monthly Rent (MVR)</label>
+                <input type="number" id="monthly_rent" step="0.01" name="monthly_rent" class="lease-input"
                        value="{{ old('monthly_rent', $application->property->monthly_rent) }}" required>
             </div>
-            <div class="col-md-4">
-                <label class="lease-field-label">Security Deposit (MVR)</label>
-                <input type="number" step="0.01" name="security_deposit" class="form-control"
+            <div class="lease-field">
+                <label class="lease-field-label" for="security_deposit">Security Deposit (MVR)</label>
+                <input type="number" id="security_deposit" step="0.01" name="security_deposit" class="lease-input"
                        value="{{ old('security_deposit', $application->property->monthly_rent) }}">
             </div>
-            <div class="col-md-4">
-                <label class="lease-field-label">Advance Payment (MVR)</label>
-                <input type="number" step="0.01" name="advance_payment" class="form-control"
+            <div class="lease-field">
+                <label class="lease-field-label" for="advance_payment">Advance Payment (MVR)</label>
+                <input type="number" id="advance_payment" step="0.01" name="advance_payment" class="lease-input"
                        value="{{ old('advance_payment', $application->property->monthly_rent) }}">
             </div>
         </div>
 
-        <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border);">
-
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <p class="small text-muted mb-0" style="max-width: 520px;">
-                Generating this lease creates pending payment records
-            </p>
-            <p class="small text-muted mb-0" style="max-width: 520px;">
-                Both client and owner will then sign
+        <div class="lease-actions">
+            <p class="hint">
+                Generating this lease creates pending payment records for the advance, deposit and monthly rent.
+                Both the client and the owner will then sign the agreement before staff activates it.
             </p>
             <button type="submit" class="btn btn-primary">
                 Generate Lease &amp; Send for Signatures

@@ -45,9 +45,17 @@
     }
     .lease-sig-box:last-child { margin-bottom: 0; }
 
+    .lease-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+
     @media (max-width: 900px) {
         .lease-two-col { grid-template-columns: 1fr; }
         .lease-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .lease-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 </style>
 @endpush
@@ -55,6 +63,8 @@
 @section('content')
 @php
     $isActive = $lease->status === 'active';
+    $today = now()->startOfDay();
+
     $leaseStatusStyle = match ($lease->status) {
         'active'            => 'background: #e5f5ec; color: #33825a;',
         'pending_signature' => 'background: #fff6df; color: #b45309;',
@@ -90,6 +100,26 @@
 @if (session('error'))
     <div class="alert alert-danger mb-4">{{ session('error') }}</div>
 @endif
+
+{{-- Summary Strip --}}
+<div class="lease-summary-grid">
+    <div class="card p-3">
+        <div class="lease-label">Upfront (Advance + Deposit)</div>
+        <div class="lease-value">MVR {{ number_format($upfrontTotal ?? 0, 2) }}</div>
+    </div>
+    <div class="card p-3">
+        <div class="lease-label">Recurring Rent Total</div>
+        <div class="lease-value">MVR {{ number_format($rentTotal ?? 0, 2) }}</div>
+    </div>
+    <div class="card p-3">
+        <div class="lease-label">Collected So Far</div>
+        <div class="lease-value" style="color:#33825a;">MVR {{ number_format($paidTotal ?? 0, 2) }}</div>
+    </div>
+    <div class="card p-3">
+        <div class="lease-label">Outstanding</div>
+        <div class="lease-value" style="color:#b45309;">MVR {{ number_format($unpaidTotal ?? 0, 2) }}</div>
+    </div>
+</div>
 
 {{-- ONE ROW: Terms (left) + Signatures (right) --}}
 <div class="lease-two-col">
@@ -223,7 +253,7 @@
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
             <thead>
                 <tr style="border-bottom: 1px solid #dfe6ef;">
-                    <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Type</th>
+                    <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Type / Description</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Amount</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Due Date</th>
                     <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 11px; text-transform: uppercase; color: #71829e; font-weight: 700;">Client Method</th>
@@ -235,21 +265,32 @@
             <tbody>
                 @forelse($lease->payments as $payment)
                     @php
-                        $pStyle = match($payment->status) {
+                        $isUnpaid = $payment->status !== 'paid';
+                        $isOverdue = $isUnpaid && $payment->due_date && $payment->due_date->lt($today);
+                        $displayStatus = $payment->status === 'paid' ? 'paid' : ($isOverdue ? 'overdue' : $payment->status);
+
+                        $pStyle = match($displayStatus) {
                             'paid'    => 'background:#e5f5ec; color:#33825a;',
                             'overdue' => 'background:#ffdad6; color:#ba1a1a;',
                             default   => 'background:#fff6df; color:#b45309;',
                         };
                     @endphp
                     <tr style="border-bottom: 1px solid #f1f4f8;">
-                        <td style="padding: 0.6rem 0.75rem; text-transform: capitalize; font-weight: 600;">{{ $payment->payment_type }}</td>
+                        <td style="padding: 0.6rem 0.75rem;">
+                            <div style="text-transform: capitalize; font-weight: 600; color:#151e32;">
+                                {{ $payment->payment_type }}
+                            </div>
+                            @if($payment->notes)
+                                <div style="font-size: 11px; color: #71829e;">{{ $payment->notes }}</div>
+                            @endif
+                        </td>
                         <td style="padding: 0.6rem 0.75rem; font-weight: 700;">MVR {{ number_format((float) $payment->amount, 2) }}</td>
                         <td style="padding: 0.6rem 0.75rem; font-size: 12px; color: #71829e;">{{ optional($payment->due_date)->format('d M Y') ?? '—' }}</td>
                         <td style="padding: 0.6rem 0.75rem; font-size: 12px; color: #151e32; text-transform: capitalize;">
                             {{ $payment->payment_method ? str_replace('_', ' ', $payment->payment_method) : 'Not set by client' }}
                         </td>
                         <td style="padding: 0.6rem 0.75rem;">
-                            <span class="lease-badge" style="{{ $pStyle }}">{{ $payment->status }}</span>
+                            <span class="lease-badge" style="{{ $pStyle }}">{{ $displayStatus }}</span>
                         </td>
                         <td style="padding: 0.6rem 0.75rem; font-size: 12px;">{{ optional($payment->paid_at)->format('d M Y') ?? '—' }}</td>
                         <td style="padding: 0.6rem 0.75rem; font-size: 12px; color: #71829e;">{{ $payment->transaction_reference ?? '—' }}</td>
