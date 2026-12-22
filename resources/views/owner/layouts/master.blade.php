@@ -267,31 +267,6 @@
             background: var(--hr-accent);
         }
 
-        .profile-button {
-            display: flex;
-            align-items: center;
-            gap: .5rem;
-            padding: .25rem .75rem .25rem .25rem;
-            border: 1px solid var(--hr-border-dark);
-            border-radius: 50rem;
-            background: transparent;
-            color: var(--hr-background);
-        }
-
-        .profile-avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 30px;
-            height: 30px;
-            flex-shrink: 0;
-            border-radius: 50%;
-            background: var(--hr-accent);
-            color: var(--hr-ink);
-            font-size: .75rem;
-            font-weight: 800;
-        }
-
         .owner-navbar .navbar-toggler {
             border-color: var(--hr-border-dark);
         }
@@ -624,41 +599,7 @@
 
                 <!-- Header actions -->
                 <div class="header-actions order-lg-3">
-                    @php
-                        $headerNotifications = auth()->user()->unreadNotifications()->latest()->take(5)->get();
-                        $headerUnreadCount = auth()->user()->unreadNotifications()->count();
-                    @endphp
-                    <div class="dropdown">
-                        <button
-                            class="icon-button"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                            aria-label="Notifications"
-                        >
-                            <span class="material-symbols-outlined">notifications</span>
-                            @if ($headerUnreadCount > 0)
-                                <span class="notification-dot"></span>
-                            @endif
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow mt-2" style="min-width: 320px;">
-                            <li><h6 class="dropdown-header">New notifications</h6></li>
-                            @forelse ($headerNotifications as $notification)
-                                <li>
-                                    <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
-                                        @csrf
-                                        <button type="submit" class="dropdown-item text-start {{ $notification->read_at ? '' : 'fw-bold' }}">
-                                            {{ $notification->data['title'] ?? 'Notification' }}
-                                        </button>
-                                    </form>
-                                </li>
-                            @empty
-                                <li><span class="dropdown-item-text text-muted small px-3">You're all caught up.</span></li>
-                            @endforelse
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{{ route('notifications.index') }}">View all notifications</a></li>
-                        </ul>
-                    </div>
+                    <x-internal-notification-dropdown />
 
                     <a
                         class="icon-button d-none d-sm-inline-flex"
@@ -668,47 +609,8 @@
                         <span class="material-symbols-outlined">chat_bubble</span>
                     </a>
 
-                    <div class="dropdown d-none d-sm-block">
-                        <button
-                            class="profile-button dropdown-toggle"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
-                            @php
-                                $ownerName = Auth::user()->name ?? 'Ahmed';
-                                $ownerInitials = collect(
-                                    preg_split('/\s+/', trim($ownerName))
-                                )->filter()->take(2)->map(
-                                    fn ($part) => strtoupper(substr($part, 0, 1))
-                                )->implode('');
-                            @endphp
-
-                            <span class="profile-avatar">
-                                {{ $ownerInitials ?: 'O' }}
-                            </span>
-
-                            <span class="profile-name small fw-bold">
-                                {{ $ownerName }}
-                            </span>
-                        </button>
-
-                        <ul class="dropdown-menu dropdown-menu-end shadow mt-2">
-                            <li>
-                                <a class="dropdown-item" href="{{ route('profile.edit') }}">
-                                    My profile
-                                </a>
-                            </li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <form method="POST" action="{{ url('/logout') }}">
-                                    @csrf
-                                    <button class="dropdown-item" type="submit">
-                                        Log out
-                                    </button>
-                                </form>
-                            </li>
-                        </ul>
+                    <div class="d-none d-sm-block">
+                        <x-profile-flyout />
                     </div>
 
                     <!-- Mobile navigation toggle -->

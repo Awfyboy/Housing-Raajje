@@ -12,6 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700&display=swap" rel="stylesheet">
 
     <style>
         :root {
@@ -122,30 +123,6 @@
             background: var(--hr-accent);
         }
 
-        .profile-button {
-            display: flex;
-            align-items: center;
-            gap: .65rem;
-            padding: .35rem .8rem .35rem .35rem;
-            border: 1px solid #6d5548;
-            border-radius: 50rem;
-            background: transparent;
-            color: var(--hr-background);
-        }
-
-        .profile-avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: var(--hr-accent);
-            color: var(--hr-ink);
-            font-size: .75rem;
-            font-weight: 800;
-        }
-
         .eyebrow {
             color: var(--hr-primary);
             font-size: .75rem;
@@ -245,35 +222,7 @@
                 @auth
                     {{-- LOGGED IN ACTIONS --}}
                     <div class="d-flex align-items-center gap-2 order-lg-3">
-                        @php
-                            $headerNotifications = auth()->user()->unreadNotifications()->latest()->take(5)->get();
-                            $headerUnreadCount = auth()->user()->unreadNotifications()->count();
-                        @endphp
-                        <div class="dropdown">
-                            <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
-                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                                </svg>
-                                @if ($headerUnreadCount > 0)
-                                    <span class="notification-dot"></span>
-                                @endif
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 320px;">
-                                <h6 class="mb-2">New notifications</h6>
-                                @forelse ($headerNotifications as $notification)
-                                    <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
-                                        @csrf
-                                        <button type="submit" class="dropdown-item rounded py-2 text-start {{ $notification->read_at ? '' : 'fw-bold' }}">
-                                            {{ $notification->data['title'] ?? 'Notification' }}
-                                        </button>
-                                    </form>
-                                @empty
-                                    <div class="dropdown-item-text text-muted small">You're all caught up.</div>
-                                @endforelse
-                                <a class="dropdown-item rounded py-2 mt-1" href="{{ route('notifications.index') }}">View all notifications</a>
-                            </div>
-                        </div>
+                        <x-internal-notification-dropdown />
 
                         <a class="icon-button @if(View::yieldContent('activeNav') === 'messages') active @endif" href="{{ route('client.messages.index') }}" aria-label="Messages">
                             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -281,21 +230,8 @@
                             </svg>
                         </a>
 
-                        <div class="dropdown d-none d-sm-block">
-                            <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span class="profile-avatar">{{ strtoupper(substr(Auth::user()->name ?? 'Aishath', 0, 1)) }}{{ strtoupper(substr(strstr(Auth::user()->name ?? 'Aishath', ' ') ?: 'M', 1, 1)) }}</span>
-                                <span class="small fw-bold">{{ Auth::user()->name ?? 'Aishath' }}</span>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow">
-                                <li><a class="dropdown-item" href="{{ route('profile.edit') }}">My profile</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <form method="POST" action="{{ route('logout') }}">
-                                        @csrf
-                                        <button class="dropdown-item" type="submit">Log out</button>
-                                    </form>
-                                </li>
-                            </ul>
+                        <div class="d-none d-sm-block">
+                            <x-profile-flyout />
                         </div>
 
                         <button class="navbar-toggler ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#clientNavbar" aria-controls="clientNavbar" aria-expanded="false" aria-label="Toggle navigation">
