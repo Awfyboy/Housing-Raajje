@@ -246,7 +246,7 @@
                     {{-- LOGGED IN ACTIONS --}}
                     <div class="d-flex align-items-center gap-2 order-lg-3">
                         @php
-                            $headerNotifications = auth()->user()->notifications()->latest()->take(5)->get();
+                            $headerNotifications = auth()->user()->unreadNotifications()->latest()->take(5)->get();
                             $headerUnreadCount = auth()->user()->unreadNotifications()->count();
                         @endphp
                         <div class="dropdown">
@@ -260,7 +260,7 @@
                                 @endif
                             </button>
                             <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 320px;">
-                                <h6 class="mb-2">Notifications</h6>
+                                <h6 class="mb-2">New notifications</h6>
                                 @forelse ($headerNotifications as $notification)
                                     <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
                                         @csrf
@@ -269,7 +269,7 @@
                                         </button>
                                     </form>
                                 @empty
-                                    <div class="dropdown-item-text text-muted small">No notifications yet.</div>
+                                    <div class="dropdown-item-text text-muted small">You're all caught up.</div>
                                 @endforelse
                                 <a class="dropdown-item rounded py-2 mt-1" href="{{ route('notifications.index') }}">View all notifications</a>
                             </div>

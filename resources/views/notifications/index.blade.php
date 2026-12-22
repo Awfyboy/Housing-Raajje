@@ -36,9 +36,44 @@
         margin-bottom: 1.5rem;
     }
 
+    .notifications-mark-all {
+        min-height: 44px;
+        padding-inline: 1.35rem;
+        border-radius: 999px;
+        box-shadow: var(--hr-shadow-card, var(--shadow));
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .notifications-mark-all:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--hr-shadow-panel, var(--shadow));
+    }
+
+    .notifications-mark-all:focus-visible {
+        outline: 3px solid var(--hr-accent, var(--accent));
+        outline-offset: 3px;
+    }
+
     .notifications-list {
         display: grid;
         gap: 1rem;
+    }
+
+    .notifications-groups {
+        display: grid;
+        gap: 1.75rem;
+    }
+
+    .notification-group {
+        display: grid;
+        gap: .75rem;
+    }
+
+    .notification-group-title {
+        margin: 0;
+        color: var(--hr-ink, var(--text-primary));
+        font-size: 1rem;
+        font-weight: 800;
     }
 
     .notification-entry {
@@ -94,26 +129,52 @@
         @if ($unreadCount > 0)
             <form method="POST" action="{{ route('notifications.read-all') }}">
                 @csrf
-                <button type="submit" class="{{ $usesPortalTheme ? 'btn-hr' : 'btn btn-primary' }}">Mark all as read</button>
+                <button type="submit" class="{{ $usesPortalTheme ? 'btn-hr' : 'btn btn-primary' }} notifications-mark-all">
+                    Mark all as read
+                </button>
             </form>
         @endif
     </div>
 
-    <div class="notifications-list">
-        @forelse ($notifications as $notification)
-            <article class="notification-entry {{ $notification->read_at ? '' : 'notification-entry-unread' }}">
-                <div>
-                    <h2 class="notification-title">{{ $notification->data['title'] ?? 'Notification' }}</h2>
-                    <p class="notification-message">{{ $notification->data['message'] ?? '' }}</p>
-                    <time class="notification-time" datetime="{{ $notification->created_at->toIso8601String() }}">
-                        {{ $notification->created_at->diffForHumans() }}
-                    </time>
-                </div>
-            </article>
-        @empty
-            <div class="notifications-empty">No notifications yet.</div>
-        @endforelse
-    </div>
+    @if ($newNotifications->isEmpty() && $oldNotifications->isEmpty())
+        <div class="notifications-empty">No notifications yet.</div>
+    @else
+        <div class="notifications-groups">
+            @if ($newNotifications->isNotEmpty())
+                <section class="notification-group" aria-labelledby="new-notifications-heading">
+                    <h2 class="notification-group-title" id="new-notifications-heading">New notifications</h2>
+                    <div class="notifications-list">
+                        @foreach ($newNotifications as $notification)
+                            <article class="notification-entry notification-entry-unread">
+                                <h3 class="notification-title">{{ $notification->data['title'] ?? 'Notification' }}</h3>
+                                <p class="notification-message">{{ $notification->data['message'] ?? '' }}</p>
+                                <time class="notification-time" datetime="{{ $notification->created_at->toIso8601String() }}">
+                                    {{ $notification->created_at->diffForHumans() }}
+                                </time>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if ($oldNotifications->isNotEmpty())
+                <section class="notification-group" aria-labelledby="old-notifications-heading">
+                    <h2 class="notification-group-title" id="old-notifications-heading">Older notifications</h2>
+                    <div class="notifications-list">
+                        @foreach ($oldNotifications as $notification)
+                            <article class="notification-entry">
+                                <h3 class="notification-title">{{ $notification->data['title'] ?? 'Notification' }}</h3>
+                                <p class="notification-message">{{ $notification->data['message'] ?? '' }}</p>
+                                <time class="notification-time" datetime="{{ $notification->created_at->toIso8601String() }}">
+                                    {{ $notification->created_at->diffForHumans() }}
+                                </time>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        </div>
+    @endif
 
     <div class="mt-4">
         {{ $notifications->links() }}

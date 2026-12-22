@@ -625,7 +625,7 @@
                 <!-- Header actions -->
                 <div class="header-actions order-lg-3">
                     @php
-                        $headerNotifications = auth()->user()->notifications()->latest()->take(5)->get();
+                        $headerNotifications = auth()->user()->unreadNotifications()->latest()->take(5)->get();
                         $headerUnreadCount = auth()->user()->unreadNotifications()->count();
                     @endphp
                     <div class="dropdown">
@@ -642,7 +642,7 @@
                             @endif
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow mt-2" style="min-width: 320px;">
-                            <li><h6 class="dropdown-header">Notifications</h6></li>
+                            <li><h6 class="dropdown-header">New notifications</h6></li>
                             @forelse ($headerNotifications as $notification)
                                 <li>
                                     <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
@@ -653,7 +653,7 @@
                                     </form>
                                 </li>
                             @empty
-                                <li><span class="dropdown-item-text text-muted small px-3">No notifications yet.</span></li>
+                                <li><span class="dropdown-item-text text-muted small px-3">You're all caught up.</span></li>
                             @endforelse
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="{{ route('notifications.index') }}">View all notifications</a></li>

@@ -14,9 +14,18 @@ class NotificationController extends Controller
             ->latest()
             ->paginate(20);
 
+        $newNotifications = $notifications->getCollection()
+            ->filter(fn ($notification): bool => $notification->read_at === null);
+        $oldNotifications = $notifications->getCollection()
+            ->filter(fn ($notification): bool => $notification->read_at !== null);
         $unreadCount = auth()->user()->unreadNotifications()->count();
 
-        return view('notifications.index', compact('notifications', 'unreadCount'));
+        return view('notifications.index', compact(
+            'notifications',
+            'newNotifications',
+            'oldNotifications',
+            'unreadCount',
+        ));
     }
 
     public function markRead(string $notification): RedirectResponse
