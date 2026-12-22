@@ -112,6 +112,15 @@ class ScheduleController extends Controller
             return $viewing;
         });
 
+        $application->loadMissing('property.owner.user');
+        $this->notifyUsers(
+            $this->branchTeamUsers((int) $application->property->branch_id)
+                ->merge([$application->property->owner?->user]),
+            'Viewing requested',
+            "A viewing for {$application->property->title} was requested for {$scheduledAt->format('d M Y, h:i A')}.",
+            'viewing_requested'
+        );
+
         return redirect()->route('client.schedule.index')
             ->with('status', 'Your viewing request has been scheduled.');
     }

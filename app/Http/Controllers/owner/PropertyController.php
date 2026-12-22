@@ -12,12 +12,10 @@ use App\Models\Entity\Property;
 use App\Models\Entity\PropertyRegistration;
 use App\Models\Entity\Viewing;
 use App\Models\Entity\ViewingFeedback;
-use App\Notifications\DatabaseNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 class PropertyController extends Controller
@@ -137,6 +135,13 @@ class PropertyController extends Controller
                 'description' => "Submitted new property for approval: {$property->title}.",
                 'ip_address' => request()->ip(),
             ]);
+
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $branch->id),
+                'Property registration submitted',
+                "A new property, {$property->title}, is waiting for branch review.",
+                'property_submitted'
+            );
 
             DB::commit();
 
@@ -303,18 +308,18 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
-            DB::commit();
-
             $lease->load(['client.user', 'staff.user']);
             $recipients = collect([
                 $lease->client?->user,
                 $lease->staff?->user,
             ])->filter()->unique('id');
-            Notification::send($recipients, new DatabaseNotification(
+            $this->notifyUsers($recipients,
                 'Lease signed by owner',
                 "The owner signed lease {$lease->lease_number}.",
                 'lease_owner_signed'
-            ));
+            );
+
+            DB::commit();
 
             return back()->with(
                 'success',
@@ -459,6 +464,13 @@ class PropertyController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $branch->id),
+                'Property resubmitted',
+                "{$property->title} was updated and is waiting for review.",
+                'property_resubmitted'
+            );
+
             DB::commit();
 
             return redirect()->route('owner.properties.index')
@@ -493,7 +505,15 @@ class PropertyController extends Controller
             'ip_address' => request()->ip(),
         ]);
 
+        $branchTeam = $this->branchTeamUsers((int) $property->branch_id);
         $property->delete();
+
+        $this->notifyUsers(
+            $branchTeam,
+            'Property removed',
+            "{$title} was removed by its owner.",
+            'property_deleted'
+        );
 
         return redirect()->route('owner.properties.index')
             ->with('success', 'Property deleted successfully.');

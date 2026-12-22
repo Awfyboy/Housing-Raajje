@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRoles;
-use App\Models\User;
 use App\Models\Entity\AuditLog;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -67,7 +67,7 @@ class ProfileController extends Controller
             );
         }
 
-        //Audit Log: Profile Updated
+        // Audit Log: Profile Updated
         AuditLog::create([
             'actor_id' => $user->id,
             'action' => 'UPDATE_PROFILE',
@@ -80,8 +80,7 @@ class ProfileController extends Controller
         return back()->with('status', 'Profile updated successfully!');
     }
 
-
-    //Update Password (Instant for Client/Owner, Admin Request for Staff)
+    // Update Password (Instant for Client/Owner, Admin Request for Staff)
     public function updatePassword(Request $request)
     {
         $user = $request->user();
@@ -91,7 +90,7 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
-        //Staff roles require admin approval
+        // Staff roles require admin approval
         if (in_array($user->role, [
             UserRoles::BRANCH_MANAGER,
             UserRoles::STAFF,
@@ -100,7 +99,7 @@ class ProfileController extends Controller
             // Check for existing pending request (prevents overwriting)
             if ($user->admin_request_status === 'pending') {
                 return back()->withErrors([
-                    'password' => 'You already have a pending request. Please wait for the admin to review it before submitting another.'
+                    'password' => 'You already have a pending request. Please wait for the admin to review it before submitting another.',
                 ]);
             }
 
@@ -110,7 +109,7 @@ class ProfileController extends Controller
                 'admin_request_status' => 'pending',
             ]);
 
-            //Audit Log: Password Change Requested
+            // Audit Log: Password Change Requested
             AuditLog::create([
                 'actor_id' => $user->id,
                 'action' => 'REQUEST_PASSWORD_CHANGE',
@@ -119,14 +118,20 @@ class ProfileController extends Controller
                 'description' => "{$user->name} requested a password change (pending admin approval).",
                 'ip_address' => request()->ip(),
             ]);
+            $this->notifyUsers(
+                User::query()->where('role', UserRoles::ADMIN)->where('status', 'active')->get(),
+                'Password change request',
+                "{$user->name} requested an account password change.",
+                'account_change_request',
+            );
 
             return back()->with('admin_request_sent', 'password');
         }
 
-        //Client/Owner: update immediately
+        // Client/Owner: update immediately
         $user->update(['password' => Hash::make($request->password)]);
 
-        //Audit Log: Password Changed
+        // Audit Log: Password Changed
         AuditLog::create([
             'actor_id' => $user->id,
             'action' => 'CHANGE_PASSWORD',
@@ -139,52 +144,50 @@ class ProfileController extends Controller
         return back()->with('status', 'Password updated successfully!');
     }
 
-
-    //Toggle MFA on/off
+    // Toggle MFA on/off
     public function toggleMfa(Request $request)
     {
         $user = $request->user();
-        $newState = !$user->mfa_enabled;
+        $newState = ! $user->mfa_enabled;
         $user->update(['mfa_enabled' => $newState]);
 
-        //Audit Log: MFA Toggled
+        // Audit Log: MFA Toggled
         AuditLog::create([
             'actor_id' => $user->id,
             'action' => $newState ? 'ENABLE_MFA' : 'DISABLE_MFA',
             'entity_type' => 'User',
             'entity_id' => $user->id,
-            'description' => "{$user->name} " . ($newState ? 'enabled' : 'disabled') . " Multi-Factor Authentication.",
+            'description' => "{$user->name} ".($newState ? 'enabled' : 'disabled').' Multi-Factor Authentication.',
             'ip_address' => request()->ip(),
         ]);
 
         return back()->with('status', 'MFA setting updated successfully!');
     }
 
-
-    //Update Email (Verification Link for Client/Owner, Admin Request for Staff)
+    // Update Email (Verification Link for Client/Owner, Admin Request for Staff)
     public function updateEmail(Request $request)
     {
         $user = $request->user();
 
         $request->validate([
             'new_email' => [
-                'required', 
-                'email', 
-                'max:255', 
-                Rule::unique('users', 'email')->ignore($user->id)
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
             ],
         ]);
 
-        //Staff roles require admin approval
+        // Staff roles require admin approval
         if (in_array($user->role, [
             UserRoles::BRANCH_MANAGER,
             UserRoles::STAFF,
             UserRoles::RECEPTIONIST,
         ])) {
-            //Check for existing pending request (prevents overwriting)
+            // Check for existing pending request (prevents overwriting)
             if ($user->admin_request_status === 'pending') {
                 return back()->withErrors([
-                    'new_email' => 'You already have a pending request. Please wait for the admin to review it before submitting another.'
+                    'new_email' => 'You already have a pending request. Please wait for the admin to review it before submitting another.',
                 ]);
             }
 
@@ -194,7 +197,7 @@ class ProfileController extends Controller
                 'admin_request_status' => 'pending',
             ]);
 
-            //Audit Log: Email Change Requested
+            // Audit Log: Email Change Requested
             AuditLog::create([
                 'actor_id' => $user->id,
                 'action' => 'REQUEST_EMAIL_CHANGE',
@@ -203,16 +206,22 @@ class ProfileController extends Controller
                 'description' => "{$user->name} requested to change email to {$request->new_email} (pending admin approval).",
                 'ip_address' => request()->ip(),
             ]);
+            $this->notifyUsers(
+                User::query()->where('role', UserRoles::ADMIN)->where('status', 'active')->get(),
+                'Email change request',
+                "{$user->name} requested an account email change.",
+                'account_change_request',
+            );
 
             return back()->with('admin_request_sent', 'email');
         }
 
-        //Admin: update email directly (no admin approval required)
+        // Admin: update email directly (no admin approval required)
         if ($user->role === UserRoles::ADMIN) {
             $user->email = $request->new_email;
             $user->save();
 
-            //Audit Log: Email Changed
+            // Audit Log: Email Changed
             AuditLog::create([
                 'actor_id' => $user->id,
                 'action' => 'CHANGE_EMAIL',
@@ -225,7 +234,7 @@ class ProfileController extends Controller
             return back()->with('status', 'Email updated successfully!');
         }
 
-        //Client/Owner: send verification link
+        // Client/Owner: send verification link
         $token = Str::random(60);
 
         $user->update([
@@ -239,7 +248,7 @@ class ProfileController extends Controller
             $message->to($request->new_email)->subject('Confirm Your New Email - Housing 4 Raajje');
         });
 
-        //Audit Log: Email Change Initiated
+        // Audit Log: Email Change Initiated
         AuditLog::create([
             'actor_id' => $user->id,
             'action' => 'INITIATE_EMAIL_CHANGE',
@@ -252,8 +261,7 @@ class ProfileController extends Controller
         return back()->with('status', 'A verification link has been sent to your new email address!');
     }
 
-
-    //Verify the new email via token
+    // Verify the new email via token
     public function verifyEmailChange(Request $request, string $token)
     {
         $user = User::where('pending_email_token', $token)->first();
@@ -270,7 +278,7 @@ class ProfileController extends Controller
             'pending_email_token' => null,
         ]);
 
-        //Audit Log: Email Confirmed
+        // Audit Log: Email Confirmed
         AuditLog::create([
             'actor_id' => $user->id,
             'action' => 'CONFIRM_EMAIL_CHANGE',
@@ -282,7 +290,6 @@ class ProfileController extends Controller
 
         return redirect()->route('profile.edit')->with('status', 'Email address updated successfully!');
     }
-    
 
     public function destroy(Request $request)
     {
@@ -306,7 +313,7 @@ class ProfileController extends Controller
         $name = $user->name;
         $email = $user->email;
 
-        //Audit Log: Account Deleted (before deletion so we keep the info)
+        // Audit Log: Account Deleted (before deletion so we keep the info)
         AuditLog::create([
             'actor_id' => $user->id,
             'action' => 'DELETE_OWN_ACCOUNT',

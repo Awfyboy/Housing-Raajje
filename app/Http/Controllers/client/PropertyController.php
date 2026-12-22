@@ -8,11 +8,9 @@ use App\Models\Entity\AuditLog;
 use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
 use App\Models\Entity\Property;
-use App\Notifications\DatabaseNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 
 class PropertyController extends Controller
 {
@@ -184,18 +182,18 @@ class PropertyController extends Controller
                 'user_agent' => request()->userAgent(),
             ]);
 
-            DB::commit();
-
             $lease->load(['owner.user', 'staff.user']);
             $recipients = collect([
                 $lease->owner?->user,
                 $lease->staff?->user,
             ])->filter()->unique('id');
-            Notification::send($recipients, new DatabaseNotification(
+            $this->notifyUsers($recipients,
                 'Lease signed by client',
                 "The client signed lease {$lease->lease_number}.",
                 'lease_client_signed'
-            ));
+            );
+
+            DB::commit();
 
             return back()->with(
                 'success',
@@ -296,6 +294,14 @@ class PropertyController extends Controller
                 'user_agent' => request()->userAgent(),
             ]);
 
+            $property->loadMissing('owner.user');
+            $this->notifyUsers(
+                $this->branchTeamUsers((int) $property->branch_id)->merge([$property->owner?->user]),
+                'New application received',
+                "A client submitted an application for {$property->title}.",
+                'application_submitted'
+            );
+
             DB::commit();
 
             return back()
@@ -340,6 +346,15 @@ class PropertyController extends Controller
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        $application->loadMissing('property.owner.user');
+        $this->notifyUsers(
+            $this->branchTeamUsers((int) $application->property?->branch_id)
+                ->merge([$application->property?->owner?->user]),
+            'Application withdrawn',
+            "The application for {$application->property?->title} was withdrawn.",
+            'application_withdrawn'
+        );
 
         return back()->with('success', 'Application withdrawn successfully.');
     }

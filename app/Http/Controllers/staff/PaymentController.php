@@ -6,10 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Entity\AuditLog;
 use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
-use App\Notifications\DatabaseNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 class PaymentController extends Controller
@@ -144,11 +142,12 @@ class PaymentController extends Controller
             $payment->lease?->owner?->user,
             $payment->lease?->client?->user,
         ])->filter()->unique('id');
-        Notification::send($recipients, new DatabaseNotification(
-            'Rent payment confirmed',
+        $this->notifyUsers(
+            $recipients,
+            'Payment confirmed',
             "A {$payment->payment_type} payment of MVR ".number_format((float) $payment->amount, 2).' was confirmed.',
             'payment_confirmed'
-        ));
+        );
 
         return back()->with('status', 'Payment confirmed as received.');
     }

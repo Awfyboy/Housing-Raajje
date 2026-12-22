@@ -9,12 +9,10 @@ use App\Models\Entity\Lease;
 use App\Models\Entity\Payment;
 use App\Models\Entity\Property;
 use App\Models\Entity\Staff;
-use App\Notifications\DatabaseNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 
 class LeaseController extends Controller
 {
@@ -201,17 +199,18 @@ class LeaseController extends Controller
                 'ip_address' => request()->ip(),
             ]);
 
-            DB::commit();
             $lease->load(['property', 'owner.user', 'client.user', 'staff.user']);
             $recipients = collect([
                 $lease->owner?->user,
                 $lease->client?->user,
             ])->filter()->unique('id');
-            Notification::send($recipients, new DatabaseNotification(
+            $this->notifyUsers($recipients,
                 'Lease awaiting signatures',
                 "Lease {$lease->lease_number} has been prepared for {$lease->property->title}.",
                 'lease_pending_signature'
-            ));
+            );
+
+            DB::commit();
 
             return redirect()->route('staff.leases.show', $lease)
                 ->with('status', "Lease {$leaseNumber} created and sent for signatures.");
@@ -295,17 +294,19 @@ class LeaseController extends Controller
                 'description' => "Final approval given. Lease {$lease->lease_number} activated and property marked as rented.",
                 'ip_address' => $request->ip(),
             ]);
+
+            $lease->load(['property', 'owner.user', 'client.user']);
+            $recipients = collect([
+                $lease->owner?->user,
+                $lease->client?->user,
+            ])->filter()->unique('id');
+            $this->notifyUsers(
+                $recipients,
+                'Lease activated',
+                "Lease {$lease->lease_number} is now active.",
+                'lease_active'
+            );
         });
-        $lease->load(['property', 'owner.user', 'client.user']);
-        $recipients = collect([
-            $lease->owner?->user,
-            $lease->client?->user,
-        ])->filter()->unique('id');
-        Notification::send($recipients, new DatabaseNotification(
-            'Lease activated',
-            "Lease {$lease->lease_number} is now active.",
-            'lease_active'
-        ));
 
         return back()->with('status', 'Lease activated. Property is now Rented and payments are unlocked.');
     }

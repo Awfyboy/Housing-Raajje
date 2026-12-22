@@ -7,11 +7,9 @@ use App\Models\Entity\AuditLog;
 use App\Models\Entity\MaintenanceRequest;
 use App\Models\Entity\Property;
 use App\Models\Entity\Staff;
-use App\Notifications\DatabaseNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 
 class MaintenanceController extends Controller
 {
@@ -111,17 +109,14 @@ class MaintenanceController extends Controller
         });
 
         $maintenance->load(['property.owner.user', 'assignedStaff.user']);
-        $recipients = collect([
+        $this->notifyUsers([
             $maintenance->property?->owner?->user,
-            $maintenance->assignedStaff?->user?->id === Auth::id()
-                ? null
-                : $maintenance->assignedStaff?->user,
-        ])->filter()->unique('id');
-        Notification::send($recipients, new DatabaseNotification(
+            $maintenance->assignedStaff?->user,
+        ],
             'New maintenance request',
             "Maintenance request #{$maintenance->id}: {$maintenance->title}",
             'maintenance_created'
-        ));
+        );
 
         return redirect()
             ->route('staff.maintenance.show', $maintenance)
@@ -188,6 +183,24 @@ class MaintenanceController extends Controller
             ]);
         });
 
+        $maintenance->loadMissing([
+            'property.owner.user',
+            'reporter',
+            'lease.client.user',
+            'assignedStaff.user',
+        ]);
+        $this->notifyUsers(
+            [
+                $maintenance->property?->owner?->user,
+                $maintenance->reporter,
+                $maintenance->lease?->client?->user,
+                $maintenance->assignedStaff?->user,
+            ],
+            'Maintenance request resolved',
+            "Maintenance request #{$maintenance->id} ({$maintenance->title}) was resolved.",
+            'maintenance_resolved'
+        );
+
         return back()->with('status', 'Maintenance request marked as resolved.');
     }
 
@@ -214,6 +227,24 @@ class MaintenanceController extends Controller
                 'ip_address' => request()->ip(),
             ]);
         });
+
+        $maintenance->loadMissing([
+            'property.owner.user',
+            'reporter',
+            'lease.client.user',
+            'assignedStaff.user',
+        ]);
+        $this->notifyUsers(
+            [
+                $maintenance->property?->owner?->user,
+                $maintenance->reporter,
+                $maintenance->lease?->client?->user,
+                $maintenance->assignedStaff?->user,
+            ],
+            'Maintenance request reopened',
+            "Maintenance request #{$maintenance->id} ({$maintenance->title}) was reopened.",
+            'maintenance_reopened'
+        );
 
         return back()->with('status', 'Maintenance request reopened.');
     }
