@@ -84,14 +84,6 @@ class PaymentController extends Controller
             return back()->with('error', 'You have already submitted a payment reference. Please wait for staff verification.');
         }
 
-        // Lock monthly rent until the due date arrives
-        $today = Carbon::today();
-        if ($payment->payment_type === 'rent' && $payment->due_date && $payment->due_date->copy()->startOfDay()->gt($today)) {
-            $daysLeft = (int) $today->diffInDays($payment->due_date->copy()->startOfDay());
-
-            return back()->with('error', "Monthly rent payment unlocks on {$payment->due_date->format('d M Y')} (in {$daysLeft} day(s)).");
-        }
-
         $data = $request->validate([
             'transaction_reference' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
