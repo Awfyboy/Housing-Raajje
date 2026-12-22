@@ -76,10 +76,6 @@
                                         'due_today' => 'background:#e0f2fe; color:#0369a1;',
                                         default     => 'background:#fff6df; color:#b45309;',
                                     };
-                                    $isFutureRent = $payment->status !== 'paid'
-                                        && $payment->payment_type === 'rent'
-                                        && $payment->due_date
-                                        && $payment->due_date->copy()->startOfDay()->gt(now()->startOfDay());
                                     $hasSubmittedRef = $payment->status !== 'paid' && !empty($payment->transaction_reference);
                                 @endphp
                                 <tr style="border-bottom:1px solid #f1f4f8;">
@@ -121,10 +117,6 @@
                                         @elseif($hasSubmittedRef)
                                             <span class="small fw-bold" style="color:#0369a1;">
                                                 Awaiting staff verification
-                                            </span>
-                                        @elseif($isFutureRent)
-                                            <span class="small fw-bold text-muted-custom">
-                                                {{ $payment->due_text }}
                                             </span>
                                         @else
                                             <form method="POST" action="{{ route('client.payments.submit', $payment) }}" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
