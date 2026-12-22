@@ -7,7 +7,7 @@
         <div class="eyebrow">Administration / Overview</div>
         <h1 class="page-title">Dashboard</h1>
         <p class="page-description">
-            Monitor users, property activity, and system operations across all branches.
+            Monitor users, property activity, and operational work across all branches.
         </p>
     </div>
 
@@ -67,18 +67,143 @@
 
         <article class="card metric-card">
             <div class="metric-heading">
-                <span class="metric-label">Staff</span>
+                <span class="metric-label">Internal Team</span>
                 <span class="metric-icon">
                     <span class="material-symbols-outlined">badge</span>
                 </span>
             </div>
-            <div class="metric-value">{{ $totalStaff }}</div>
+            <div class="metric-value">{{ $totalStaff + $totalBranchManagers + $totalReceptionists }}</div>
             <div class="metric-trend">
-                <span class="status status-neutral">{{ $totalBranches }} branches</span>
+                <span class="status status-neutral">{{ $totalStaff }} staff · {{ $totalBranchManagers }} managers</span>
             </div>
             <div class="metric-footer">
-                <span>Property Specialists</span>
-                <strong>Active</strong>
+                <span>Receptionists</span>
+                <strong>{{ $totalReceptionists }}</strong>
+            </div>
+        </article>
+    </section>
+
+    <section class="stats-grid" aria-label="System operations overview">
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Applications to Review</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">assignment</span>
+                </span>
+            </div>
+            <div class="metric-value">{{ $pendingApplications }}</div>
+            <div class="metric-trend">
+                <span class="status status-neutral">{{ $totalApplications }} total applications</span>
+            </div>
+            <div class="metric-footer">
+                <span>Pending or under review</span>
+                <strong>{{ $pendingApplications }}</strong>
+            </div>
+        </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Active Leases</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">history_edu</span>
+                </span>
+            </div>
+            <div class="metric-value">{{ $activeLeases }}</div>
+            <div class="metric-trend">
+                <span class="status {{ $leasesExpiringSoon > 0 ? 'status-warning' : 'status-success' }}">
+                    {{ $leasesExpiringSoon }} expiring in 30 days
+                </span>
+            </div>
+            <div class="metric-footer">
+                <span>Currently in effect</span>
+                <strong>{{ $activeLeases }}</strong>
+            </div>
+        </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Payments to Verify</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">payments</span>
+                </span>
+            </div>
+            <div class="metric-value">{{ $paymentsAwaitingVerification }}</div>
+            <div class="metric-trend">
+                <span class="status status-neutral">Submitted references</span>
+            </div>
+            <div class="metric-footer">
+                <span>Outstanding balance</span>
+                <strong>MVR {{ number_format($outstandingPayments, 0) }}</strong>
+            </div>
+        </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Open Maintenance</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">build</span>
+                </span>
+            </div>
+            <div class="metric-value">{{ $openMaintenance }}</div>
+            <div class="metric-trend">
+                <span class="status {{ $urgentMaintenance > 0 ? 'status-warning' : 'status-success' }}">
+                    {{ $urgentMaintenance }} urgent
+                </span>
+            </div>
+            <div class="metric-footer">
+                <span>Open or in progress</span>
+                <strong>{{ $openMaintenance }}</strong>
+            </div>
+        </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Open Support Tickets</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">support_agent</span>
+                </span>
+            </div>
+            <div class="metric-value">{{ $openSupportTickets }}</div>
+            <div class="metric-trend">
+                <span class="status status-neutral">Across all branches</span>
+            </div>
+            <div class="metric-footer">
+                <span>Awaiting resolution</span>
+                <strong>{{ $openSupportTickets }}</strong>
+            </div>
+        </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Upcoming Viewings</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">event</span>
+                </span>
+            </div>
+            <div class="metric-value">{{ $upcomingViewings }}</div>
+            <div class="metric-trend">
+                <span class="status status-success">{{ $viewingsToday }} today</span>
+            </div>
+            <div class="metric-footer">
+                <span>Scheduled or confirmed</span>
+                <strong>{{ $upcomingViewings }}</strong>
+            </div>
+        </article>
+
+        <article class="card metric-card">
+            <div class="metric-heading">
+                <span class="metric-label">Property Registrations</span>
+                <span class="metric-icon">
+                    <span class="material-symbols-outlined">fact_check</span>
+                </span>
+            </div>
+            <div class="metric-value">{{ $pendingPropertyRegistrations }}</div>
+            <div class="metric-trend">
+                <span class="status status-neutral">Pending review</span>
+            </div>
+            <div class="metric-footer">
+                <span>Awaiting approval</span>
+                <strong>{{ $pendingPropertyRegistrations }}</strong>
             </div>
         </article>
     </section>

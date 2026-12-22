@@ -27,6 +27,15 @@ class DashboardTest extends TestCase
         $response->assertViewHas('totalStaff', 3);
         $response->assertViewHas('totalClients', 2);
         $response->assertViewHas('totalOwners', 1);
+        $response->assertViewHas('totalBranchManagers', 0);
+        $response->assertViewHas('totalReceptionists', 0);
+        $response->assertViewHas('pendingApplications', 0);
+        $response->assertViewHas('activeLeases', 0);
+        $response->assertViewHas('paymentsAwaitingVerification', 0);
+        $response->assertViewHas('openMaintenance', 0);
+        $response->assertViewHas('openSupportTickets', 0);
+        $response->assertViewHas('upcomingViewings', 0);
+        $response->assertViewHas('pendingPropertyRegistrations', 0);
         $response->assertSee(route('admin.database-backup.download'));
         $response->assertSee('Download Database Backup');
     }

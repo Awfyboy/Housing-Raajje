@@ -154,10 +154,18 @@ class BranchManagerReportsTest extends TestCase
             ->assertSee('Branch water leak')
             ->assertDontSee('Private branch repair');
 
-        $this->get(route('branch-manager.dashboard'))
+        $dashboard = $this->get(route('branch-manager.dashboard'))
             ->assertOk()
             ->assertSee('Payments &amp; Finance', false)
             ->assertSee('Completed Viewings');
+        $dashboard->assertViewHas('totalClients', 1);
+        $dashboard->assertViewHas('totalOwners', 1);
+        $dashboard->assertViewHas('totalProperties', 1);
+        $dashboard->assertViewHas('pendingRegistrations', 0);
+        $dashboard->assertViewHas('activeLeases', 1);
+        $dashboard->assertViewHas('openMaintenance', 1);
+        $dashboard->assertViewHas('urgentMaintenance', 1);
+        $dashboard->assertViewHas('openSupportTickets', 0);
 
         $this->actingAs($owner->user)
             ->get(route('owner.dashboard'))

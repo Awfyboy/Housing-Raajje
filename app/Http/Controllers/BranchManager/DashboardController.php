@@ -5,11 +5,15 @@ namespace App\Http\Controllers\BranchManager;
 use App\Enums\UserRoles;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Application;
+use App\Models\Entity\Client;
 use App\Models\Entity\Lease;
 use App\Models\Entity\MaintenanceRequest;
+use App\Models\Entity\Owner;
 use App\Models\Entity\Payment;
 use App\Models\Entity\Property;
+use App\Models\Entity\PropertyRegistration;
 use App\Models\Entity\Viewing;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -30,6 +34,18 @@ class DashboardController extends Controller
             ->whereIn('role', [UserRoles::STAFF, UserRoles::RECEPTIONIST])
             ->where('status', 'active')
             ->count();
+        $totalClients = Client::query()
+            ->whereHas('applications.property', fn ($query) => $query->where('branch_id', $branchId))
+            ->count();
+        $totalOwners = Owner::query()
+            ->whereHas('properties', fn ($query) => $query->where('branch_id', $branchId))
+            ->count();
+        $branchProperties = Property::query()->where('branch_id', $branchId);
+        $totalProperties = (clone $branchProperties)->count();
+        $pendingRegistrations = PropertyRegistration::query()
+            ->whereHas('property', fn ($query) => $query->where('branch_id', $branchId))
+            ->where('status', PropertyRegistration::STATUS_PENDING)
+            ->count();
 
         // 2. Applications for properties in this branch
         $applicationQuery = Application::whereHas('property', function ($q) use ($branchId) {
@@ -45,8 +61,10 @@ class DashboardController extends Controller
             ->where('reviewed_at', '>=', now()->startOfWeek())
             ->count();
 
-        $branchProperties = Property::query()->where('branch_id', $branchId);
         $leases = Lease::query()->whereHas('property', fn ($query) => $query->where('branch_id', $branchId));
+        $leasesAwaitingSignatures = (clone $leases)
+            ->where('status', Lease::STATUS_PENDING_SIGNATURE)
+            ->count();
         $activeLeaseQuery = (clone $leases)
             ->where('status', Lease::STATUS_ACTIVE)
             ->whereDate('start_date', '<=', today())
@@ -74,6 +92,10 @@ class DashboardController extends Controller
         $outstanding = (float) (clone $branchPayments)
             ->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_OVERDUE])
             ->sum('amount');
+        $paymentsAwaitingVerification = (clone $branchPayments)
+            ->where('status', Payment::STATUS_PENDING)
+            ->whereNotNull('transaction_reference')
+            ->count();
 
         $openMaintenance = MaintenanceRequest::query()
             ->whereHas('property', fn ($query) => $query->where('branch_id', $branchId))
@@ -87,6 +109,12 @@ class DashboardController extends Controller
         $completedViewings = Viewing::query()
             ->where('status', Viewing::STATUS_COMPLETED)
             ->whereHas('application.property', fn ($query) => $query->where('branch_id', $branchId));
+        $upcomingViewings = Viewing::query()
+            ->whereIn('status', [Viewing::STATUS_SCHEDULED, Viewing::STATUS_CONFIRMED])
+            ->where('scheduled_at', '>=', now())
+            ->whereHas('application.property', fn ($query) => $query->where('branch_id', $branchId));
+        $upcomingViewingsCount = (clone $upcomingViewings)->count();
+        $viewingsToday = (clone $upcomingViewings)->whereDate('scheduled_at', today())->count();
         $completedViewingsThisMonth = (clone $completedViewings)
             ->where(function ($query): void {
                 $query->whereBetween('completed_at', [now()->startOfMonth(), now()])
@@ -96,24 +124,51 @@ class DashboardController extends Controller
                     });
             })
             ->count();
-        $totalProperties = (clone $branchProperties)->count();
         $occupiedProperties = (clone $branchProperties)->where('status', Property::STATUS_RENTED)->count();
         $occupancyRate = $totalProperties > 0 ? round($occupiedProperties / $totalProperties * 100) : 0;
+        $openSupportTickets = SupportTicket::query()
+            ->where('branch_id', $branchId)
+            ->whereIn('status', [
+                SupportTicket::STATUS_OPEN,
+                SupportTicket::STATUS_IN_PROGRESS,
+                SupportTicket::STATUS_ESCALATED,
+            ])
+            ->count();
+        $urgentSupportTickets = SupportTicket::query()
+            ->where('branch_id', $branchId)
+            ->where('priority', SupportTicket::PRIORITY_URGENT)
+            ->whereIn('status', [
+                SupportTicket::STATUS_OPEN,
+                SupportTicket::STATUS_IN_PROGRESS,
+                SupportTicket::STATUS_ESCALATED,
+            ])
+            ->count();
 
         return view('branch-manager.dashboard', compact(
             'totalStaff',
+            'totalClients',
+            'totalOwners',
+            'totalProperties',
+            'pendingRegistrations',
             'totalApplications',
             'pendingApplications',
             'approvedThisWeek',
             'activeLeases',
+            'leasesAwaitingSignatures',
             'expiringSoon',
             'newLeasesThisMonth',
             'collectedThisMonth',
             'outstanding',
+            'paymentsAwaitingVerification',
             'openMaintenance',
             'urgentMaintenance',
+            'upcomingViewingsCount',
+            'viewingsToday',
             'completedViewingsThisMonth',
-            'occupancyRate'
+            'occupiedProperties',
+            'occupancyRate',
+            'openSupportTickets',
+            'urgentSupportTickets',
         ));
     }
 }

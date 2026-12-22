@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Receptionist;
 
-use App\Models\SupportTicket;
 use App\Http\Controllers\Controller;
 use App\Models\Entity\Client;
 use App\Models\Entity\Owner;
+use App\Models\Entity\Property;
+use App\Models\Entity\Viewing;
+use App\Models\SupportTicket;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -14,41 +16,67 @@ class DashboardController extends Controller
     {
         $branchId = Auth::user()->branch_id;
 
-        if (!$branchId) {
+        if (! $branchId) {
             abort(403, 'You are not assigned to a branch.');
         }
 
-        // 1. Directory Contacts 
-        $totalClients = Client::whereHas('applications.property', fn($q) => $q->where('branch_id', $branchId))->count();
-        $totalOwners = Owner::whereHas('properties', fn($q) => $q->where('branch_id', $branchId))->count();
+        $totalClients = Client::query()
+            ->whereHas('applications.property', fn ($query) => $query->where('branch_id', $branchId))
+            ->count();
+        $totalOwners = Owner::query()
+            ->whereHas('properties', fn ($query) => $query->where('branch_id', $branchId))
+            ->count();
         $directoryContacts = $totalClients + $totalOwners;
 
-        // 2. Viewings (wip)
-        $totalViewings = 0;
-        $completedViewings = 0;
+        $totalProperties = Property::query()->where('branch_id', $branchId)->count();
 
-        // 3. Appointments (wip)
-        $appointments = 0;
-        $confirmedAppointments = 0;
+        $branchViewings = Viewing::query()
+            ->whereHas('application.property', fn ($query) => $query->where('branch_id', $branchId));
+        $activeAppointments = (clone $branchViewings)
+            ->whereIn('status', [Viewing::STATUS_SCHEDULED, Viewing::STATUS_CONFIRMED])
+            ->where('scheduled_at', '>=', now());
+        $appointments = (clone $activeAppointments)->count();
+        $confirmedAppointments = (clone $activeAppointments)
+            ->where('status', Viewing::STATUS_CONFIRMED)
+            ->count();
+        $appointmentsToday = (clone $branchViewings)
+            ->whereIn('status', [Viewing::STATUS_SCHEDULED, Viewing::STATUS_CONFIRMED])
+            ->whereDate('scheduled_at', today())
+            ->count();
+        $totalViewings = (clone $branchViewings)->count();
+        $completedViewings = (clone $branchViewings)
+            ->where('status', Viewing::STATUS_COMPLETED)
+            ->count();
 
-        // 4. Inquiries
-        $newInquiries = SupportTicket::where('branch_id', $branchId)
+        $newInquiries = SupportTicket::query()->where('branch_id', $branchId)
             ->where('status', SupportTicket::STATUS_OPEN)
             ->count();
 
-        $pendingInquiries = SupportTicket::where('branch_id', $branchId)
+        $pendingInquiries = SupportTicket::query()->where('branch_id', $branchId)
             ->whereIn('status', [
                 SupportTicket::STATUS_OPEN,
                 SupportTicket::STATUS_IN_PROGRESS,
                 SupportTicket::STATUS_ESCALATED,
             ])
             ->count();
+        $inquiriesToday = SupportTicket::query()
+            ->where('branch_id', $branchId)
+            ->whereDate('created_at', today())
+            ->count();
 
         return view('receptionist.dashboard', compact(
-            'directoryContacts', 'totalClients', 'totalOwners',
-            'totalViewings', 'completedViewings',
-            'appointments', 'confirmedAppointments',
-            'newInquiries', 'pendingInquiries'
+            'directoryContacts',
+            'totalClients',
+            'totalOwners',
+            'totalProperties',
+            'totalViewings',
+            'completedViewings',
+            'appointments',
+            'confirmedAppointments',
+            'appointmentsToday',
+            'newInquiries',
+            'pendingInquiries',
+            'inquiriesToday',
         ));
     }
 }
