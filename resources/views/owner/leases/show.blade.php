@@ -72,7 +72,7 @@
     <div class="row g-4 mb-4">
         {{-- Tenant & Lease details --}}
         <div class="col-12 col-lg-5">
-            <div class="hr-card">
+            <div class="hr-card" style="height: auto;">
                 <h3 class="hr-card-title mb-3">Tenant &amp; Lease Details</h3>
                 <p class="eyebrow mb-1">Client</p>
                 <div class="fw-bold">{{ $lease->client->user->name ?? '—' }}</div>
