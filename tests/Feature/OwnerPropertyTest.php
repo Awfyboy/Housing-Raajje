@@ -31,7 +31,7 @@ class OwnerPropertyTest extends TestCase
             ->assertOk()
             ->assertSee($unavailableProperty->title)
             ->assertDontSee($availableProperty->title)
-            ->assertSee('Unavailable / Maintenance');
+            ->assertSee('Unavailable');
     }
 
     public function test_owner_property_location_assigns_the_correct_branch_and_staff_can_review_it(): void

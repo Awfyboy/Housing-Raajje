@@ -192,7 +192,7 @@ class BranchManagerReportsTest extends TestCase
 
         $dashboard = $this->get(route('branch-manager.dashboard'))
             ->assertOk()
-            ->assertSee('Payments &amp; Finance', false)
+            ->assertSee('MVR', false)
             ->assertSee('Completed Viewings');
         $dashboard->assertViewHas('totalClients', 1);
         $dashboard->assertViewHas('totalOwners', 1);

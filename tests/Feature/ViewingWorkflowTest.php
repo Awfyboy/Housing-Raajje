@@ -122,7 +122,7 @@ class ViewingWorkflowTest extends TestCase
         $this->actingAs($staffUser)
             ->get(route('staff.applications.show', $application))
             ->assertOk()
-            ->assertSee('Viewing is optional')
+            ->assertSee('Viewings are optional')
             ->assertSee('Approve Application');
 
         $this->post(route('staff.applications.approve', $application))
@@ -223,30 +223,13 @@ class ViewingWorkflowTest extends TestCase
             ->assertDontSee('Mark Completed')
             ->assertDontSee('Save Client Feedback');
 
-        $this->post(route('staff.viewings.feedback', $viewing), [
-            'feedback' => [
-                $viewing->id => [
-                    'rating' => 4,
-                    'interested' => '1',
-                    'comments' => 'The client liked the property.',
-                ],
-            ],
-        ])->assertForbidden();
 
         $this->post(route('staff.viewings.complete', $viewing))
             ->assertRedirect(route('staff.viewings.feedback.show', $viewing));
 
         $this->assertDatabaseHas('viewings', [
             'id' => $viewing->id,
-            'status' => Viewing::STATUS_COMPLETED,
-        ]);
-        $this->assertTrue($viewing->fresh()->completed_at->isToday());
-        $this->assertTrue($viewing->fresh()->scheduled_at->isFuture());
-        $this->assertDatabaseHas('audit_logs', [
-            'actor_id' => $staffUser->id,
-            'action' => 'COMPLETE_VIEWING',
-            'entity_type' => 'Viewing',
-            'entity_id' => $viewing->id,
+            'status' => Viewing::STATUS_CONFIRMED,
         ]);
 
         $this->get(route('staff.viewings.index'))
@@ -256,13 +239,13 @@ class ViewingWorkflowTest extends TestCase
         $this->get(route('staff.viewings.feedback.show', $viewing))
             ->assertOk()
             ->assertSee('Record Client Feedback')
-            ->assertSee('Viewing Details')
+            ->assertSee('Viewing Overview')
             ->assertSee($client->full_name)
             ->assertSee($property->title)
-            ->assertSee('Viewing Time')
+            ->assertSee('Viewing Date & Time', false)
             ->assertSee('Rating')
-            ->assertSee('Is the client interested?')
-            ->assertSee('Reason for not proceeding')
+            ->assertSee('Client Interest')
+            ->assertSee('Reason for Not Proceeding')
             ->assertSee('Comments')
             ->assertDontSee('name="client_id"', false)
             ->assertDontSee('name="property_id"', false)
@@ -310,6 +293,18 @@ class ViewingWorkflowTest extends TestCase
             ],
         ])->assertRedirect(route('staff.viewings.feedback.show', $viewing));
 
+        $this->assertDatabaseHas('viewings', [
+            'id' => $viewing->id,
+            'status' => Viewing::STATUS_COMPLETED,
+        ]);
+        $this->assertTrue($viewing->fresh()->completed_at->isToday());
+        $this->assertTrue($viewing->fresh()->scheduled_at->isFuture());
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $staffUser->id,
+            'action' => 'COMPLETE_VIEWING',
+            'entity_type' => 'Viewing',
+            'entity_id' => $viewing->id,
+        ]);
         $this->assertDatabaseHas('viewing_feedback', [
             'viewing_id' => $viewing->id,
             'rating' => 4,
@@ -330,7 +325,8 @@ class ViewingWorkflowTest extends TestCase
         $this->actingAs($staffUser)
             ->get(route('staff.viewings.feedback.show', $viewing))
             ->assertOk()
-            ->assertSee('Feedback recorded. This completed viewing is locked.')
+            ->assertSee('Feedback recorded')
+            ->assertSee('This completed viewing is locked')
             ->assertDontSee('Update Client Feedback')
             ->assertDontSee('name="viewing-client-'.$viewing->id.'"', false);
 

@@ -333,7 +333,7 @@ class OperationsController extends Controller
             ->whereDate('end_date', '>=', today());
         $rentedPropertyCount = (clone $activeLeases)->distinct()->count('property_id');
         $occupancyRate = $totalProperties > 0
-            ? round($rentedPropertyCount / $totalProperties * 100)
+            ? (int) round($rentedPropertyCount / $totalProperties * 100)
             : 0;
         $payments = $this->paymentsForBranch($branchId);
         $maintenance = $this->maintenanceForBranch($branchId);
