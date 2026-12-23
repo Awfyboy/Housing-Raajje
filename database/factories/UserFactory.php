@@ -84,4 +84,12 @@ class UserFactory extends Factory
             'role' => UserRoles::PROPERTY_OWNER,
         ]);
     }
+
+    // client role
+    public function client(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRoles::CLIENT,
+        ]);
+    }
 }
