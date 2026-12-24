@@ -71,9 +71,10 @@ class SupportTicketTest extends TestCase
             'entity_id' => $ticket->id,
         ]);
 
-        $this->post(route('staff.support.status', $ticket), [
-            'status' => SupportTicket::STATUS_IN_PROGRESS,
-        ])->assertRedirect(route('staff.support.show', $ticket));
+        $this->actingAs($staff)
+            ->post(route('staff.support.status', $ticket), [
+                'status' => SupportTicket::STATUS_IN_PROGRESS,
+            ])->assertRedirect(route('staff.support.show', $ticket));
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $staff->id,
             'action' => 'UPDATE_INQUIRY_STATUS',
@@ -81,11 +82,9 @@ class SupportTicketTest extends TestCase
             'entity_id' => $ticket->id,
         ]);
 
-        $this->actingAs($staff)
-            ->post(route('staff.support.reply', $ticket), [
-                'message' => 'We are reviewing your application.',
-            ])
-            ->assertRedirect(route('staff.support.show', $ticket));
+        $this->post(route('staff.support.reply', $ticket), [
+            'message' => 'We are reviewing your application.',
+        ])->assertRedirect(route('staff.support.show', $ticket));
 
         $this->assertDatabaseHas('ticket_messages', [
             'ticket_id' => $ticket->id,
